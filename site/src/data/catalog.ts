@@ -11,6 +11,8 @@ export interface GameMap {
   /** The GitHub release that the file is in. */
   release: string;
   size: number;
+  /** Maps that came out together have the same one; it counts up from 1. */
+  batch: number;
   title: string;
   kind: Kind;
   difficulty: Difficulty;
@@ -20,17 +22,19 @@ export interface GameMap {
   has: Record<string, number>;
 }
 
-/** A category to download at once. Without a kind or difficulty it has those of every kind or difficulty. */
+/** A category of one batch to download at once. Without a kind or difficulty it has those of every kind or difficulty. */
 export interface Pack {
+  batch: number;
   kind: Kind | null;
   difficulty: Difficulty | null;
+  /** The GitHub release that its files are in. */
+  release: string;
   count: number;
   /** More than one when it is too large for a single zip. */
   files: { file: string; size: number }[];
 }
 
 export interface Catalog {
-  zipRelease: string;
   maps: GameMap[];
   packs: Pack[];
 }
@@ -55,6 +59,7 @@ function readMap(value: unknown, where: string): GameMap {
     pic: text(map.pic, `${where}.pic`),
     release: text(map.release, `${where}.release`),
     size: count(map.size, `${where}.size`),
+    batch: count(map.batch, `${where}.batch`),
     title: text(map.title, `${where}.title`),
     kind: oneOf(KINDS, map.kind, `${where}.kind`),
     difficulty: oneOf(DIFFICULTIES, map.difficulty, `${where}.difficulty`),
@@ -67,8 +72,10 @@ function readMap(value: unknown, where: string): GameMap {
 function readPack(value: unknown, where: string): Pack {
   const pack = object(value, where);
   return {
+    batch: count(pack.batch, `${where}.batch`),
     kind: pack.kind === null ? null : oneOf(KINDS, pack.kind, `${where}.kind`),
     difficulty: pack.difficulty === null ? null : oneOf(DIFFICULTIES, pack.difficulty, `${where}.difficulty`),
+    release: text(pack.release, `${where}.release`),
     count: count(pack.count, `${where}.count`),
     files: list(pack.files, `${where}.files`, (item, at) => {
       const file = object(item, at);
@@ -81,11 +88,13 @@ function readPack(value: unknown, where: string): Pack {
 export function parseCatalog(value: unknown): Catalog {
   const catalog = object(value, "it");
   return {
-    zipRelease: text(catalog.zipRelease, "zipRelease"),
     maps: list(catalog.maps, "maps", readMap),
     packs: list(catalog.packs, "packs", readPack),
   };
 }
+
+/** The batches that there are, newest first. */
+export const batchesIn = (maps: GameMap[]) => [...new Set(maps.map((map) => map.batch))].sort((a, b) => b - a);
 
 export async function loadCatalog(): Promise<Catalog> {
   const response = await fetch("maps.json", { cache: "no-cache" });

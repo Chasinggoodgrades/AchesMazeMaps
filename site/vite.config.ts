@@ -1,4 +1,4 @@
-import { createReadStream, readFileSync, statSync } from "node:fs";
+import { createReadStream, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
@@ -21,7 +21,11 @@ const localDownloads = (): Plugin => ({
       const [folder, file] = (request.url ?? "").split("/").slice(1).map(decodeURIComponent);
       try {
         if ((folder !== "maps" && folder !== "zips") || !file) throw new Error("not a download");
-        const path = join(import.meta.dirname, "..", folder, basename(file));
+        const root = join(import.meta.dirname, "..", folder);
+        // Maps are in folders by kind and difficulty.
+        const found = readdirSync(root, { recursive: true, encoding: "utf8" }).find((path) => basename(path) === file);
+        if (!found) throw new Error("not there");
+        const path = join(root, found);
         response.setHeader("Content-Length", statSync(path).size);
         response.setHeader("Content-Type", "application/octet-stream");
         createReadStream(path).pipe(response);

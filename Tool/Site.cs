@@ -13,7 +13,6 @@ public static class Site
     // GitHub takes files under 2 GB, and up to 1000 of them in a release.
     private const long LargestZip = 1_900_000_000;
     private const int MostInRelease = 900;
-    private const string ZipRelease = "zips";
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -21,63 +20,70 @@ public static class Site
     };
 
     // Without a kind or difficulty it has those of every kind or difficulty.
-    private record Pack(string? Kind, string? Difficulty, int Count, List<PackFile> Files);
+    private record Pack(int Batch, string? Kind, string? Difficulty, string Release, int Count, List<PackFile> Files);
     private record PackFile(string File, long Size);
 
-    public static void Write(Folders folders)
+    /// <summary>Gives back the maps on the site, and all files that have to be on GitHub for it.</summary>
+    public static (List<MapFile> Maps, List<Asset> Assets) Write(Folders folders)
     {
         var maps = Library.Load(folders);
         Directory.CreateDirectory(folders.Pictures);
         Directory.CreateDirectory(folders.Zips);
 
-        var packs = new List<Pack>();
-        void AddPack(string? kind, string? difficulty, string name)
-        {
-            var inIt = maps.Where(m => (kind == null || m.Info.Kind == kind) && (difficulty == null || m.Info.Difficulty == difficulty)).ToList();
-            if (inIt.Count > 0) packs.Add(new Pack(kind, difficulty, inIt.Count, Zip(folders, name, inIt)));
-        }
-
-        AddPack(null, null, "All-Maps");
-        foreach (var kind in Library.Kinds)
-        {
-            AddPack(kind, null, $"All-{kind}");
-            foreach (var difficulty in Library.Difficulties) AddPack(kind, difficulty, $"All-{kind}-{difficulty}");
-        }
-
+        var packs = maps.GroupBy(m => m.Batch).OrderBy(g => g.Key).SelectMany(batch => PacksOf(folders, batch.Key, batch.ToList())).ToList();
         var releases = ReleasesOf(maps);
         var data = new
         {
-            zipRelease = ZipRelease,
             maps = maps.Select(m => new
             {
-                file = m.Name, pic = m.Base + ".png", release = releases[m], size = new FileInfo(m.Path).Length,
+                file = m.Name, pic = m.Base + ".png", release = releases[m], size = new FileInfo(m.Path).Length, m.Batch,
                 m.Info.Title, m.Info.Kind, m.Info.Difficulty, m.Info.Number, m.Info.Checkpoints, m.Info.Has
             }),
             packs
         };
 
-        foreach (var map in maps) File.Copy(Path.ChangeExtension(map.Path, ".png"), Path.Combine(folders.Pictures, map.Base + ".png"), true);
+        foreach (var map in maps) File.Copy(Path.Combine(folders.Info, map.Base + ".png"), Path.Combine(folders.Pictures, map.Base + ".png"), true);
         File.WriteAllText(Path.Combine(folders.SiteData, "maps.json"), JsonSerializer.Serialize(data, Json) + "\n");
 
         // Pictures and zips of maps that are gone.
         var pictures = maps.Select(m => m.Base + ".png").ToHashSet(StringComparer.OrdinalIgnoreCase);
         var zips = packs.SelectMany(p => p.Files).Select(f => f.File).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var old in Directory.GetFiles(folders.Pictures, "*.png").Where(f => !pictures.Contains(Path.GetFileName(f)))) File.Delete(old);
-        foreach (var old in Directory.GetFiles(folders.Zips, "All-*.zip").Where(f => !zips.Contains(Path.GetFileName(f)))) File.Delete(old);
-        Console.WriteLine($"The site has {maps.Count} map(s) and {zips.Count} zip(s).");
+        foreach (var old in Directory.GetFiles(folders.Zips, "Batch-*.zip").Where(f => !zips.Contains(Path.GetFileName(f)))) File.Delete(old);
+        foreach (var batch in maps.GroupBy(m => m.Batch).OrderBy(g => g.Key))
+        {
+            Console.WriteLine($"Batch {batch.Key}: {batch.Count()} map(s), {batch.Sum(m => new FileInfo(m.Path).Length) / 1e6:0} MB");
+        }
+
+        if (maps.Count == 0) Console.WriteLine("There are no maps.");
+
+        // Maps before the zips of them.
+        return (maps, maps.Select(m => new Asset(m.Path, releases[m]))
+            .Concat(packs.SelectMany(p => p.Files.Select(f => new Asset(Path.Combine(folders.Zips, f.File), p.Release)))).ToList());
     }
 
-    public static List<Asset> Assets(Folders folders)
+    private static List<Pack> PacksOf(Folders folders, int batch, List<MapFile> maps)
     {
-        var maps = Library.Load(folders);
-        var releases = ReleasesOf(maps);
-        return maps.Select(m => new Asset(m.Path, releases[m]))
-            .Concat(Directory.GetFiles(folders.Zips, "All-*.zip").Select(z => new Asset(z, ZipRelease))).ToList();
+        var packs = new List<Pack>();
+        void Add(string? kind, string? difficulty, string name)
+        {
+            var inIt = maps.Where(m => (kind == null || m.Info.Kind == kind) && (difficulty == null || m.Info.Difficulty == difficulty)).ToList();
+            if (inIt.Count > 0) packs.Add(new Pack(batch, kind, difficulty, $"batch-{batch}-zips", inIt.Count, Zip(folders, $"Batch-{batch}-{name}", inIt)));
+        }
+
+        Add(null, null, "All-Maps");
+        foreach (var kind in Library.Kinds)
+        {
+            Add(kind, null, $"All-{kind}");
+            foreach (var difficulty in Library.Difficulties) Add(kind, difficulty, $"All-{kind}-{difficulty}");
+        }
+
+        return packs;
     }
 
     // By number, so that a map stays in its release as others are added.
-    private static Dictionary<MapFile, string> ReleasesOf(List<MapFile> maps) => maps.GroupBy(m => m.Info.Kind)
-        .SelectMany(kind => kind.Select((map, i) => (map, Release: kind.Key.ToLowerInvariant() + (i < MostInRelease ? "" : $"-{i / MostInRelease + 1}"))))
+    private static Dictionary<MapFile, string> ReleasesOf(List<MapFile> maps) => maps.GroupBy(m => (m.Batch, m.Info.Kind))
+        .SelectMany(g => g.Select((map, i) => (map, Release: $"batch-{g.Key.Batch}-{g.Key.Kind.ToLowerInvariant()}" + (i < MostInRelease ? "" : $"-{i / MostInRelease + 1}"))))
         .ToDictionary(x => x.map, x => x.Release);
 
     /// <summary>One zip, or parts if it would be too large. Left as it is when the same maps are already in it.</summary>

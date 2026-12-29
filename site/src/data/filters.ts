@@ -12,20 +12,22 @@ export type Sort = keyof typeof SORTS;
 export interface Filters {
   kind: Kind | null;
   difficulty: Difficulty | null;
+  batch: number | null;
   search: string;
   /** Challenges a map must have, each at this many checkpoints or more. */
   needs: { what: string; least: number }[];
   sort: Sort;
 }
 
-export const NO_FILTERS: Filters = { kind: null, difficulty: null, search: "", needs: [], sort: "newest" };
+export const NO_FILTERS: Filters = { kind: null, difficulty: null, batch: null, search: "", needs: [], sort: "newest" };
 
 export const numberOf = (map: GameMap) => String(map.number).padStart(3, "0");
 
-export function fits(map: GameMap, { kind, difficulty, search, needs }: Filters): boolean {
+export function fits(map: GameMap, { kind, difficulty, batch, search, needs }: Filters): boolean {
   return (
     (kind === null || map.kind === kind) &&
     (difficulty === null || map.difficulty === difficulty) &&
+    (batch === null || map.batch === batch) &&
     needs.every(({ what, least }) => (map.has[what] ?? 0) >= least) &&
     `${map.title} ${numberOf(map)}`.toLowerCase().includes(search.trim().toLowerCase())
   );

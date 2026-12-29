@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { DIFFICULTIES, type GameMap, KINDS } from "../data/catalog.ts";
+import { batchesIn, DIFFICULTIES, type GameMap, KINDS } from "../data/catalog.ts";
 import { challengesIn, nameOf } from "../data/challenges.ts";
 import { type Filters, fits, type Sort, SORTS } from "../data/filters.ts";
 import { Choice } from "./Choice.tsx";
@@ -15,6 +15,7 @@ interface Props {
 export function FilterBar({ maps, filters, onChange, onRandom }: Props) {
   const { needs } = filters;
   const challenges = useMemo(() => challengesIn(maps), [maps]);
+  const batches = useMemo(() => batchesIn(maps), [maps]);
   const countOf = (kind: Filters["kind"]) => maps.filter((map) => fits(map, { ...filters, kind })).length;
 
   return (
@@ -49,6 +50,16 @@ export function FilterBar({ maps, filters, onChange, onRandom }: Props) {
               </option>
             ))}
         </select>
+        {batches.length > 1 && (
+          <select aria-label="Batch" value={filters.batch ?? ""} onChange={(e) => onChange({ batch: Number(e.target.value) || null })}>
+            <option value="">Any batch</option>
+            {batches.map((batch) => (
+              <option key={batch} value={batch}>
+                Batch {batch}
+              </option>
+            ))}
+          </select>
+        )}
         <select aria-label="Sort by" value={filters.sort} onChange={(e) => onChange({ sort: e.target.value as Sort })}>
           {Object.entries(SORTS).map(([sort, { label }]) => (
             <option key={sort} value={sort}>

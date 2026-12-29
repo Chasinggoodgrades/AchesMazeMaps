@@ -10,11 +10,13 @@ const SHOWN_AT_FIRST = 6;
 interface Props {
   map: GameMap;
   needs: Filters["needs"];
+  /** Not while there is a single batch. */
+  showsBatch: boolean;
   isPicked: boolean;
   ref?: Ref<HTMLElement>;
 }
 
-export function MapCard({ map, needs, isPicked, ref }: Props) {
+export function MapCard({ map, needs, showsBatch, isPicked, ref }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const isNeeded = (what: string) => needs.some((need) => need.what === what);
   const all = challengesOf(map);
@@ -27,6 +29,7 @@ export function MapCard({ map, needs, isPicked, ref }: Props) {
         <h2>{map.title}</h2>
         <div className="soft">
           {map.kind} {numberOf(map)}, <b className={styles[map.difficulty]}>{map.difficulty}</b>, {map.checkpoints} checkpoints
+          {showsBatch && `, batch\u00a0${map.batch}`}
         </div>
         <ul>
           {shown.map(([what, count]) => (

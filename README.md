@@ -14,6 +14,8 @@ Put the `.w3x` files in `Documents\Warcraft III\Maps` and they show up when you 
 | `site/public` | The list of maps and their pictures, written by the tool |
 | `Tool` | The tool that adds, zips and uploads maps (C#) |
 | `maps`, `zips` | The files players download. They go to GitHub releases, not into the repo |
+| `info` | What is in each map and its picture, saved by the generator |
+| `batches.json` | Which maps came out together |
 
 ## Working on the site
 
@@ -27,14 +29,16 @@ Downloads then come from `maps` and `zips` on your computer. `npm run build` che
 
 Every push to `main` builds and publishes it. For that, choose **GitHub Actions** once under Settings > Pages.
 
-## Adding maps
+## Releasing maps
 
-1. Drag maps, or folders with maps in them, onto `add-maps.cmd`. It copies them to `maps`, makes the zips and updates the list.
-2. Run `upload.cmd` to send the maps and zips to GitHub.
+New maps from the generator land in `maps` by themselves. Delete the ones you don't want.
+
+1. Run `add-maps.cmd` to make the zips and the list, and look at the site with `npm run dev`.
+2. Run `upload.cmd`. All maps that aren't out yet become the next batch, with zips of its own.
 3. Commit and push, so the site shows them.
 
-To take a map off the site, delete it from `maps` and run `add-maps.cmd` by itself.
+A batch is closed once it is uploaded, so its zips stay the same and new maps go into the next one. A map that is deleted from `maps` goes off the site too.
 
-Each map needs a `.json` with what is in it and a `.png` of it, by the same name. They can be beside the map, or in a folder whose path is in `info-folder.txt`.
+Maps from elsewhere can be dragged onto `add-maps.cmd`. They need a `.json` with what is in the map and a `.png` of it beside them, by the same name.
 
 It needs the [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Node.js](https://nodejs.org) 24, and the [GitHub CLI](https://cli.github.com) for uploading.

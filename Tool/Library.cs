@@ -5,13 +5,13 @@ namespace MapSite;
 /// <summary>What the generator saves about a map.</summary>
 public record MapInfo(string Title, string Kind, string Difficulty, int Number, int Checkpoints, Dictionary<string, int> Has);
 
-public record MapFile(string Path, MapInfo Info)
+public record MapFile(string Path, MapInfo Info, int Batch)
 {
     public string Name => System.IO.Path.GetFileName(Path);
     public string Base => System.IO.Path.GetFileNameWithoutExtension(Path);
 }
 
-/// <summary>The maps folder: each map with what is in it (.json) and its picture (.png) beside it.</summary>
+/// <summary>The maps folder, which has the maps by kind and difficulty.</summary>
 public static class Library
 {
     public static readonly string[] Kinds = ["Maze", "Mix", "Slide"];
@@ -19,69 +19,79 @@ public static class Library
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
+    /// <summary>Copies in maps from elsewhere. Those from the generator are in the folder already.</summary>
     public static void Add(Folders folders, IEnumerable<string> from)
     {
         Directory.CreateDirectory(folders.Maps);
+        Directory.CreateDirectory(folders.Info);
         int added = 0;
-        var unknown = new List<string>();
         foreach (var map in from.SelectMany(MapsIn).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            string name = Path.GetFileNameWithoutExtension(map);
-            if (InfoFolders(folders, map).FirstOrDefault(f => File.Exists(Path.Combine(f, name + ".json")) && File.Exists(Path.Combine(f, name + ".png"))) is not { } info)
+            if (Path.GetFullPath(map).StartsWith(folders.Maps + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
+
+            string beside = Path.GetDirectoryName(Path.GetFullPath(map))!, name = Path.GetFileNameWithoutExtension(map);
+            if ((ReadInfo(beside, name) ?? ReadInfo(folders.Info, name)) is not { } info)
             {
-                unknown.Add(name);
+                Console.WriteLine($"Left out, as nothing is saved about what is in it: {name}");
                 continue;
             }
 
-            if (Path.GetFullPath(map) == Path.Combine(folders.Maps, Path.GetFileName(map))) continue;
-            // The map goes last, for only one that has the other two counts as there.
-            foreach (var file in new[] { Path.Combine(info, name + ".json"), Path.Combine(info, name + ".png"), map })
+            foreach (var file in new[] { name + ".json", name + ".png" })
             {
-                File.Copy(file, Path.Combine(folders.Maps, Path.GetFileName(file)), true);
+                if (File.Exists(Path.Combine(beside, file))) File.Copy(Path.Combine(beside, file), Path.Combine(folders.Info, file), true);
             }
 
+            string to = Path.Combine(folders.Maps, info.Kind, info.Difficulty);
+            Directory.CreateDirectory(to);
+            File.Copy(map, Path.Combine(to, Path.GetFileName(map)), true);
             added++;
         }
 
-        Console.WriteLine($"{added} map(s) added.");
-        if (unknown.Count > 0)
-        {
-            Console.WriteLine($"{unknown.Count} left out, because nothing was saved about what is in them (built before the generator did that):");
-            foreach (var name in unknown) Console.WriteLine($"  {name}");
-        }
+        if (added > 0) Console.WriteLine($"{added} map(s) copied in.");
     }
 
     public static List<MapFile> Load(Folders folders)
     {
         if (!Directory.Exists(folders.Maps)) return [];
+        var batches = Batches.Read(folders);
         var maps = new List<MapFile>();
-        foreach (var path in Directory.GetFiles(folders.Maps, "*.w3x"))
+        foreach (var path in Directory.GetFiles(folders.Maps, "*.w3x", SearchOption.AllDirectories))
         {
-            string info = Path.ChangeExtension(path, ".json");
-            if (!File.Exists(info) || !File.Exists(Path.ChangeExtension(path, ".png")))
+            if (ReadInfo(folders.Info, Path.GetFileNameWithoutExtension(path)) is { } info)
             {
-                throw new UserException($"{path} has no .json and .png beside it. Add it with add-maps.cmd, or delete it.");
+                maps.Add(new MapFile(path, info, batches.Of(Path.GetFileName(path))));
             }
+            else
+            {
+                Console.WriteLine($"Left out, as nothing is saved about what is in it: {Path.GetFileName(path)}");
+            }
+        }
 
-            MapInfo? read;
-            try
-            {
-                read = JsonSerializer.Deserialize<MapInfo>(File.ReadAllText(info), Json);
-            }
-            catch (JsonException e)
-            {
-                throw new UserException($"Can't read {info}: {e.Message}");
-            }
-
-            if (read is not { Title: not null, Has: not null } || !Kinds.Contains(read.Kind) || !Difficulties.Contains(read.Difficulty))
-            {
-                throw new UserException($"{info} doesn't say what kind of map it is.");
-            }
-
-            maps.Add(new MapFile(path, read));
+        if (maps.GroupBy(m => m.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1) is { } twice)
+        {
+            throw new UserException($"There is more than one {twice.Key} in the maps folder.");
         }
 
         return maps.OrderBy(m => m.Info.Number).ThenBy(m => m.Name, StringComparer.Ordinal).ToList();
+    }
+
+    private static MapInfo? ReadInfo(string folder, string name)
+    {
+        string path = Path.Combine(folder, name + ".json");
+        if (!File.Exists(path) || !File.Exists(Path.Combine(folder, name + ".png"))) return null;
+
+        MapInfo? info;
+        try
+        {
+            info = JsonSerializer.Deserialize<MapInfo>(File.ReadAllText(path), Json);
+        }
+        catch (JsonException e)
+        {
+            throw new UserException($"Can't read {path}: {e.Message}");
+        }
+
+        return info is { Title: not null, Has: not null } && Kinds.Contains(info.Kind) && Difficulties.Contains(info.Difficulty)
+            ? info : throw new UserException($"{path} doesn't say what kind of map it is.");
     }
 
     private static IEnumerable<string> MapsIn(string path)
@@ -89,13 +99,5 @@ public static class Library
         if (Directory.Exists(path)) return Directory.EnumerateFiles(path, "*.w3x", SearchOption.AllDirectories);
         if (File.Exists(path) && path.EndsWith(".w3x", StringComparison.OrdinalIgnoreCase)) return [path];
         throw new UserException($"Not a map or a folder: {path}");
-    }
-
-    // Beside the map, or in the folder that info-folder.txt names.
-    private static IEnumerable<string> InfoFolders(Folders folders, string map)
-    {
-        yield return Path.GetDirectoryName(Path.GetFullPath(map))!;
-        string setting = Path.Combine(folders.Root, "info-folder.txt");
-        if (File.Exists(setting)) yield return Path.GetFullPath(File.ReadAllText(setting).Trim(), folders.Root);
     }
 }

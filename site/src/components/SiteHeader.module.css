@@ -21,13 +21,13 @@
   text-shadow: 0 1px 8px var(--deep), 0 0 14px var(--deep);
 }
 
-.packs {
+.categories {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
 }
 
-.pack {
+.category {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -37,7 +37,7 @@
   border-radius: 8px;
 }
 
-.pack h2 {
+.category h2 {
   font-size: 26px;
 }
 

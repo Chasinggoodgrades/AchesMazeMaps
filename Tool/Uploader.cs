@@ -40,7 +40,7 @@ public static class Uploader
 {
     private const int AtOnce = 10;
 
-    public static void Upload(Folders folders)
+    public static void Upload(Folders folders, List<MapFile> maps, List<Asset> assets)
     {
         string repo = Git.Repo(folders);
         if (repo == "") throw new UserException("This project isn't on GitHub yet, so there is nowhere to upload to.");
@@ -54,8 +54,16 @@ public static class Uploader
         var there = Gh("read the releases", "api", "--paginate", $"repos/{repo}/releases?per_page=100", "--jq", ".[] | [.id, .tag_name] | @tsv")
             .Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim().Split('\t')).ToDictionary(l => l[1], l => l[0]);
 
-        // Maps before zips, and the page after both.
-        foreach (var release in Site.Assets(folders).GroupBy(a => a.Release).OrderBy(g => g.Key == "zips"))
+        var batches = Batches.Read(folders);
+        var added = maps.Where(m => m.Batch == batches.Next).ToList();
+        if (added.Count > 0)
+        {
+            Console.WriteLine($"Batch {batches.Next} is new: {added.Count} map(s). Once uploaded anyone can download them, and it is closed.");
+            Console.Write("Press Enter to upload it, or close this window. ");
+            if (Console.ReadLine() == null) throw new UserException("Not uploaded.");
+        }
+
+        foreach (var release in assets.GroupBy(a => a.Release))
         {
             var known = new Dictionary<string, string>();
             if (there.TryGetValue(release.Key, out var id))
@@ -78,10 +86,16 @@ public static class Uploader
             }
         }
 
+        if (added.Count > 0) batches.Close(folders, added.Select(m => m.Name));
         Console.WriteLine("All there. Commit and push, so the site shows it.");
     }
 
-    private static string TitleOf(string release) => char.ToUpperInvariant(release[0]) + release[1..].Replace("-", " maps ") + (release == "zips" || release.Contains('-') ? "" : " maps");
+    // "batch-1-maze" gives "Batch 1: maze".
+    private static string TitleOf(string release)
+    {
+        var words = release.Split('-', 3);
+        return $"Batch {words[1]}: {words[2].Replace('-', ' ')}";
+    }
 
     private static string DigestOf(string path)
     {

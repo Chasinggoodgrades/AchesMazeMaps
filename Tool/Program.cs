@@ -10,11 +10,11 @@ try
             Site.Write(folders);
             return 0;
         case "upload":
-            Site.Write(folders);
-            Uploader.Upload(folders);
+            var (maps, assets) = Site.Write(folders);
+            Uploader.Upload(folders, maps, assets);
             return 0;
         default:
-            Console.WriteLine("add [maps or folders]   puts maps on the site and makes the zips");
+            Console.WriteLine("add [maps or folders]   makes the zips and the list for the site, with these maps copied in");
             Console.WriteLine("upload                  sends what GitHub doesn't have yet");
             return 1;
     }

@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import type { Catalog } from "../data/catalog.ts";
+import { batchesIn, type Catalog, type Pack } from "../data/catalog.ts";
 import { formatCount, formatSize, PLURAL, sizeOf } from "../data/downloads.ts";
 import { type Filters, find, NO_FILTERS } from "../data/filters.ts";
 import { FilterBar } from "./FilterBar.tsx";
@@ -38,8 +38,18 @@ export function MapBrowser({ catalog }: { catalog: Catalog }) {
 
   // Whole kinds are in the header already.
   const packs = catalog.packs.filter(
-    (pack) => filters.difficulty !== null && pack.difficulty === filters.difficulty && (filters.kind === null || pack.kind === filters.kind),
+    ({ kind, difficulty, batch }) =>
+      filters.difficulty !== null &&
+      difficulty === filters.difficulty &&
+      (filters.kind === null || kind === filters.kind) &&
+      (filters.batch === null || batch === filters.batch),
   );
+  const hasBatches = useMemo(() => batchesIn(catalog.maps).length > 1, [catalog]);
+
+  function packLabel(pack: Pack, part: number | null) {
+    const what = `All ${pack.difficulty?.toLowerCase()} ${pack.kind ? PLURAL[pack.kind] : "maps"}`;
+    return [what, hasBatches && `batch ${pack.batch}`, part && `part ${part}`, formatSize(sizeOf(pack))].filter(Boolean).join(", ");
+  }
 
   return (
     <>
@@ -49,15 +59,14 @@ export function MapBrowser({ catalog }: { catalog: Catalog }) {
           {formatCount(maps.length)}
         </span>
         <span className="row">
-          {packs.map((pack) => {
-            const what = `All ${pack.difficulty?.toLowerCase()} ${pack.kind ? PLURAL[pack.kind] : "maps"}, ${formatSize(sizeOf(pack))}`;
-            return <PackLinks key={pack.kind} pack={pack} release={catalog.zipRelease} label={(part) => (part ? `${what}, part ${part}` : what)} />;
-          })}
+          {packs.map((pack) => (
+            <PackLinks key={`${pack.batch} ${pack.kind}`} pack={pack} label={(part) => packLabel(pack, part)} />
+          ))}
         </span>
       </div>
       <div className={styles.cards}>
         {maps.slice(0, shown).map((map) => (
-          <MapCard key={map.file} map={map} needs={settled.needs} ref={map.file === picked?.file ? pickedCard : undefined} isPicked={map.file === picked?.file} />
+          <MapCard key={map.file} map={map} needs={settled.needs} showsBatch={hasBatches} ref={map.file === picked?.file ? pickedCard : undefined} isPicked={map.file === picked?.file} />
         ))}
       </div>
       {maps.length === 0 && (
