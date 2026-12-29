@@ -1,0 +1,11 @@
+# The maps themselves go to GitHub as releases, not into the repo.
+/maps/
+/zips/
+# Where the info about maps is on this computer.
+/info-folder.txt
+node_modules/
+/site/dist/
+bin/
+obj/
+.vs/
+*.user

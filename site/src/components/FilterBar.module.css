@@ -1,0 +1,13 @@
+.bar {
+  display: grid;
+  gap: 10px;
+}
+
+.kinds button {
+  padding-inline: 22px;
+  font-size: 19px;
+}
+
+.search {
+  flex: 1 1 200px;
+}

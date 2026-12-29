@@ -1,0 +1,84 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.picked {
+  outline: 3px solid var(--ice);
+}
+
+.card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: var(--deep);
+}
+
+.about {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+
+.about h2 {
+  font-size: 27px;
+}
+
+.about ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 15px;
+  list-style: none;
+}
+
+.about li {
+  padding: 2px 8px;
+  background: var(--high);
+  border-radius: 4px;
+}
+
+.about li.needed {
+  color: var(--deep);
+  background: var(--ice);
+}
+
+.about li.rest {
+  padding: 0;
+  background: none;
+}
+
+.rest button {
+  min-height: 0;
+  padding: 2px 8px;
+  font-size: 15px;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+}
+
+.about > :last-child {
+  flex: none;
+  margin-top: auto;
+}
+
+.Easy {
+  color: var(--ice);
+}
+
+.Normal {
+  color: var(--ink);
+}
+
+.Hard {
+  color: var(--ember);
+}

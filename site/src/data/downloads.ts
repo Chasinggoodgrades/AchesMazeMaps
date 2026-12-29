@@ -1,0 +1,15 @@
+import type { Kind, Pack } from "./catalog.ts";
+
+export const PLURAL: Record<Kind, string> = { Maze: "mazes", Mix: "mixes", Slide: "slides" };
+
+const onGitHub = (release: string, file: string) =>
+  `https://github.com/${import.meta.env.VITE_REPO}/releases/download/${release}/${encodeURIComponent(file)}`;
+const onThisComputer = (folder: "maps" | "zips", file: string) => `/local/${folder}/${encodeURIComponent(file)}`;
+
+export const mapLink = (release: string, file: string) => (import.meta.env.DEV ? onThisComputer("maps", file) : onGitHub(release, file));
+export const zipLink = (release: string, file: string) => (import.meta.env.DEV ? onThisComputer("zips", file) : onGitHub(release, file));
+
+export const sizeOf = (pack: Pack) => pack.files.reduce((sum, { size }) => sum + size, 0);
+
+export const formatSize = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`);
+export const formatCount = (maps: number) => `${maps} ${maps === 1 ? "map" : "maps"}`;
