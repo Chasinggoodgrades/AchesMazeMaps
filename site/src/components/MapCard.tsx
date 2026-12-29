@@ -34,12 +34,14 @@ export function MapCard({ map, needs, showsBatch, isPicked, onEnlarge, ref }: Pr
           <img src={picture(map.pic)} alt="" loading="lazy" />
           <IconArrowsMaximize size={20} aria-hidden />
         </button>
-        <span className={styles.kind}>
-          <KindIcon kind={map.kind} />
-          {map.kind} {numberOf(map)}
-          {showsBatch && `, batch ${map.batch}`}
-        </span>
-        <b className={`${styles.difficulty} ${styles[map.difficulty]}`}>{map.difficulty}</b>
+        <div className={styles.tags}>
+          <span className={styles.kind}>
+            <KindIcon kind={map.kind} />
+            {map.kind} {numberOf(map)}
+            {showsBatch && `, batch ${map.batch}`}
+          </span>
+          <b className={`${styles.difficulty} ${styles[map.difficulty]}`}>{map.difficulty}</b>
+        </div>
       </div>
       <div className={styles.about}>
         <h2>{map.title}</h2>

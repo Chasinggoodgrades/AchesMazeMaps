@@ -1,6 +1,6 @@
 import { type Catalog, KINDS, type Pack } from "../data/catalog.ts";
 import { formatCount, formatSize, PLURAL, sizeOf } from "../data/downloads.ts";
-import { PackLinks } from "./PackLinks.tsx";
+import { BatchLinks } from "./BatchLinks.tsx";
 import { PathArt } from "./PathArt.tsx";
 import styles from "./SiteHeader.module.css";
 
@@ -22,7 +22,7 @@ export function SiteHeader({ catalog }: { catalog: Catalog | null }) {
   );
 }
 
-/** A category with a button for each batch, or just one while there is a single batch. */
+/** A category with a button for its newest batch, and a menu for those before it. */
 function Category({ title, packs }: { title: string; packs: Pack[] }) {
   if (packs.length === 0) return null;
 
@@ -30,7 +30,7 @@ function Category({ title, packs }: { title: string; packs: Pack[] }) {
   const size = packs.reduce((sum, pack) => sum + sizeOf(pack), 0);
   function label(pack: Pack, part: number | null) {
     if (packs.length === 1) return part ? `Part ${part}` : "Download";
-    return part ? `Batch ${pack.batch}, part ${part}` : `Batch ${pack.batch}`;
+    return part ? `Newest ${pack.count}, part ${part}` : `Newest ${pack.count}`;
   }
 
   return (
@@ -40,9 +40,7 @@ function Category({ title, packs }: { title: string; packs: Pack[] }) {
         {formatCount(maps)}, {formatSize(size)}
       </span>
       <div className={styles.links}>
-        {packs.map((pack) => (
-          <PackLinks key={pack.batch} pack={pack} label={(part) => label(pack, part)} />
-        ))}
+        <BatchLinks packs={packs} label={label} />
       </div>
     </section>
   );

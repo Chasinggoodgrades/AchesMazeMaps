@@ -1,6 +1,7 @@
 .header {
   position: relative;
-  overflow: hidden;
+  /* Above the maps, for a menu that hangs over them. */
+  z-index: 1;
   background: var(--deep);
   border-bottom: 1px solid var(--line);
 }
@@ -28,6 +29,7 @@
 }
 
 .category {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;

@@ -56,12 +56,12 @@ public static class Library
     {
         if (!Directory.Exists(folders.Maps)) return [];
         var batches = Batches.Read(folders);
-        var maps = new List<MapFile>();
+        var found = new List<(string Path, MapInfo Info)>();
         foreach (var path in Directory.GetFiles(folders.Maps, "*.w3x", SearchOption.AllDirectories))
         {
             if (ReadInfo(folders.Info, Path.GetFileNameWithoutExtension(path)) is { } info)
             {
-                maps.Add(new MapFile(path, info, batches.Of(Path.GetFileName(path))));
+                found.Add((path, info));
             }
             else
             {
@@ -69,12 +69,14 @@ public static class Library
             }
         }
 
+        found = found.OrderBy(m => m.Info.Number).ThenBy(m => Path.GetFileName(m.Path), StringComparer.Ordinal).ToList();
+        var maps = found.Zip(batches.Of(found.Select(m => Path.GetFileName(m.Path))), (m, batch) => new MapFile(m.Path, m.Info, batch)).ToList();
         if (maps.GroupBy(m => m.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1) is { } twice)
         {
             throw new UserException($"There is more than one {twice.Key} in the maps folder.");
         }
 
-        return maps.OrderBy(m => m.Info.Number).ThenBy(m => m.Name, StringComparer.Ordinal).ToList();
+        return maps;
     }
 
     private static MapInfo? ReadInfo(string folder, string name)

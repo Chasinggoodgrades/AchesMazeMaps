@@ -55,11 +55,12 @@ public static class Uploader
             .Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim().Split('\t')).ToDictionary(l => l[1], l => l[0]);
 
         var batches = Batches.Read(folders);
-        var added = maps.Where(m => m.Batch == batches.Next).ToList();
+        var added = maps.Where(m => m.Batch >= batches.Next).GroupBy(m => m.Batch).OrderBy(g => g.Key).ToList();
         if (added.Count > 0)
         {
-            Console.WriteLine($"Batch {batches.Next} is new: {added.Count} map(s). Once uploaded anyone can download them, and it is closed.");
-            Console.Write("Press Enter to upload it, or close this window. ");
+            foreach (var batch in added) Console.WriteLine($"Batch {batch.Key} is new: {batch.Count()} map(s).");
+            Console.WriteLine("Once uploaded anyone can download them, and no more maps are added to them.");
+            Console.Write("Press Enter to upload, or close this window. ");
             if (Console.ReadLine() == null) throw new UserException("Not uploaded.");
         }
 
@@ -86,7 +87,7 @@ public static class Uploader
             }
         }
 
-        if (added.Count > 0) batches.Close(folders, added.Select(m => m.Name));
+        if (added.Count > 0) batches.Close(folders, added.Select(b => b.Select(m => m.Name).ToList()));
         Console.WriteLine("All there. Commit and push, so the site shows it.");
     }
 

@@ -1,0 +1,57 @@
+.older {
+  flex: 1 1 auto;
+}
+
+.older summary {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  list-style: none;
+  background: var(--high);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.older summary::-webkit-details-marker {
+  display: none;
+}
+
+.older summary:hover,
+.older[open] summary {
+  background: var(--line);
+}
+
+/* As wide as what it is in, which has to be positioned. */
+.menu {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 320px;
+  padding: 6px;
+  overflow-y: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 55%);
+}
+
+.menu a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  justify-content: space-between;
+  padding: 9px 10px;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 5px;
+}
+
+.menu a:hover {
+  background: var(--high);
+}

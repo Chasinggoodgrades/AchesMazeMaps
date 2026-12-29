@@ -7,6 +7,15 @@
   margin: 16px 0;
 }
 
+/* For the menu to hang from. */
+.packs:empty {
+  display: none;
+}
+
+.packs {
+  position: relative;
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));

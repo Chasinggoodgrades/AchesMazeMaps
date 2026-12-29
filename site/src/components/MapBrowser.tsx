@@ -1,11 +1,11 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { batchesIn, type Catalog, type GameMap, type Pack } from "../data/catalog.ts";
+import { batchesIn, type Catalog, type GameMap, KINDS, type Pack } from "../data/catalog.ts";
 import { formatCount, formatSize, PLURAL, sizeOf } from "../data/downloads.ts";
 import { type Filters, find, NO_FILTERS } from "../data/filters.ts";
+import { BatchLinks } from "./BatchLinks.tsx";
 import { FilterBar } from "./FilterBar.tsx";
 import styles from "./MapBrowser.module.css";
 import { MapCard } from "./MapCard.tsx";
-import { PackLinks } from "./PackLinks.tsx";
 import { PictureViewer } from "./PictureViewer.tsx";
 
 const PAGE = 48;
@@ -48,9 +48,9 @@ export function MapBrowser({ catalog }: { catalog: Catalog }) {
   );
   const hasBatches = useMemo(() => batchesIn(catalog.maps).length > 1, [catalog]);
 
-  function packLabel(pack: Pack, part: number | null) {
-    const what = `All ${pack.difficulty?.toLowerCase()} ${pack.kind ? PLURAL[pack.kind] : "maps"}`;
-    return [what, hasBatches && `batch ${pack.batch}`, part && `part ${part}`, formatSize(sizeOf(pack))].filter(Boolean).join(", ");
+  function packLabel(pack: Pack, part: number | null, hasOlder: boolean) {
+    const what = `${hasOlder ? `Newest ${pack.count}` : "All"} ${pack.difficulty?.toLowerCase()} ${pack.kind ? PLURAL[pack.kind] : "maps"}`;
+    return [what, hasBatches && !hasOlder && `batch ${pack.batch}`, part && `part ${part}`, formatSize(sizeOf(pack))].filter(Boolean).join(", ");
   }
 
   return (
@@ -61,8 +61,10 @@ export function MapBrowser({ catalog }: { catalog: Catalog }) {
           {formatCount(maps.length)}
         </span>
         <span className="row">
-          {packs.map((pack) => (
-            <PackLinks key={`${pack.batch} ${pack.kind}`} pack={pack} label={(part) => packLabel(pack, part)} />
+          {KINDS.map((kind) => (
+            <span key={kind} className={`row ${styles.packs}`}>
+              <BatchLinks packs={packs.filter((pack) => pack.kind === kind)} label={packLabel} />
+            </span>
           ))}
         </span>
       </div>

@@ -66,16 +66,24 @@
   opacity: 1;
 }
 
+/* Over the picture, which can still be clicked between them. The second goes below the first where they don't fit. */
+.tags {
+  position: absolute;
+  inset: 10px 10px auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
 .kind,
 .difficulty {
-  position: absolute;
-  top: 10px;
-  padding: 1px 10px;
+  padding: 1px 8px;
   border-radius: 5px;
 }
 
 .kind {
-  left: 10px;
   display: flex;
   gap: 6px;
   align-items: center;
@@ -86,7 +94,7 @@
 }
 
 .difficulty {
-  right: 10px;
+  margin-left: auto;
   color: var(--deep);
 }
 
