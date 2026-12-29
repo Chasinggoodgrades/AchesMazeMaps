@@ -13,3 +13,6 @@ export const sizeOf = (pack: Pack) => pack.files.reduce((sum, { size }) => sum +
 
 export const formatSize = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`);
 export const formatCount = (maps: number) => `${maps} ${maps === 1 ? "map" : "maps"}`;
+
+/** Where a picture is, by its name in maps.json. */
+export const picture = (name: string) => `pics/${name.split("/").map(encodeURIComponent).join("/")}`;

@@ -14,6 +14,7 @@ public record Folders(string Root)
     /// <summary>What the site shows: maps.json and the pictures.</summary>
     public string SiteData => Path.Combine(Root, "site", "public");
     public string Pictures => Path.Combine(SiteData, "pics");
+    public string LargePictures => Path.Combine(Pictures, "large");
 
     public static Folders Find()
     {

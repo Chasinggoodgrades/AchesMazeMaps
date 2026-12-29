@@ -27,8 +27,10 @@ public static class Site
     public static (List<MapFile> Maps, List<Asset> Assets) Write(Folders folders)
     {
         var maps = Library.Load(folders);
-        Directory.CreateDirectory(folders.Pictures);
+        Directory.CreateDirectory(folders.LargePictures);
         Directory.CreateDirectory(folders.Zips);
+
+        bool HasLarge(MapFile map) => File.Exists(Path.Combine(folders.Info, map.LargePicture));
 
         var packs = maps.GroupBy(m => m.Batch).OrderBy(g => g.Key).SelectMany(batch => PacksOf(folders, batch.Key, batch.ToList())).ToList();
         var releases = ReleasesOf(maps);
@@ -36,19 +38,24 @@ public static class Site
         {
             maps = maps.Select(m => new
             {
-                file = m.Name, pic = m.Base + ".png", release = releases[m], size = new FileInfo(m.Path).Length, m.Batch,
-                m.Info.Title, m.Info.Kind, m.Info.Difficulty, m.Info.Number, m.Info.Checkpoints, m.Info.Has
+                file = m.Name, pic = m.Base + ".png", large = HasLarge(m) ? $"large/{m.Base}.png" : null, release = releases[m], size = new FileInfo(m.Path).Length, m.Batch,
+                m.Info.Title, m.Info.Kind, m.Info.Difficulty, m.Info.Number, m.Info.Checkpoints, m.Info.Tiles, m.Info.Patrols, m.Info.Has
             }),
             packs
         };
 
-        foreach (var map in maps) File.Copy(Path.Combine(folders.Info, map.Base + ".png"), Path.Combine(folders.Pictures, map.Base + ".png"), true);
+        foreach (var map in maps)
+        {
+            File.Copy(Path.Combine(folders.Info, map.Base + ".png"), Path.Combine(folders.Pictures, map.Base + ".png"), true);
+            if (HasLarge(map)) File.Copy(Path.Combine(folders.Info, map.LargePicture), Path.Combine(folders.LargePictures, map.Base + ".png"), true);
+        }
+
         File.WriteAllText(Path.Combine(folders.SiteData, "maps.json"), JsonSerializer.Serialize(data, Json) + "\n");
 
         // Pictures and zips of maps that are gone.
         var pictures = maps.Select(m => m.Base + ".png").ToHashSet(StringComparer.OrdinalIgnoreCase);
         var zips = packs.SelectMany(p => p.Files).Select(f => f.File).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var old in Directory.GetFiles(folders.Pictures, "*.png").Where(f => !pictures.Contains(Path.GetFileName(f)))) File.Delete(old);
+        foreach (var old in new[] { folders.Pictures, folders.LargePictures }.SelectMany(f => Directory.GetFiles(f, "*.png")).Where(f => !pictures.Contains(Path.GetFileName(f)))) File.Delete(old);
         foreach (var old in Directory.GetFiles(folders.Zips, "Batch-*.zip").Where(f => !zips.Contains(Path.GetFileName(f)))) File.Delete(old);
         foreach (var batch in maps.GroupBy(m => m.Batch).OrderBy(g => g.Key))
         {

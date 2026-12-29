@@ -1,11 +1,12 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { batchesIn, type Catalog, type Pack } from "../data/catalog.ts";
+import { batchesIn, type Catalog, type GameMap, type Pack } from "../data/catalog.ts";
 import { formatCount, formatSize, PLURAL, sizeOf } from "../data/downloads.ts";
 import { type Filters, find, NO_FILTERS } from "../data/filters.ts";
 import { FilterBar } from "./FilterBar.tsx";
 import styles from "./MapBrowser.module.css";
 import { MapCard } from "./MapCard.tsx";
 import { PackLinks } from "./PackLinks.tsx";
+import { PictureViewer } from "./PictureViewer.tsx";
 
 const PAGE = 48;
 
@@ -13,6 +14,7 @@ export function MapBrowser({ catalog }: { catalog: Catalog }) {
   const [filters, setFilters] = useState(NO_FILTERS);
   const [shown, setShown] = useState(PAGE);
   const [picked, setPicked] = useState<{ file: string } | null>(null);
+  const [enlarged, setEnlarged] = useState<GameMap | null>(null);
   const pickedCard = useRef<HTMLElement>(null);
 
   // Typing stays quick, as the cards may follow a moment later.
@@ -66,9 +68,10 @@ export function MapBrowser({ catalog }: { catalog: Catalog }) {
       </div>
       <div className={styles.cards}>
         {maps.slice(0, shown).map((map) => (
-          <MapCard key={map.file} map={map} needs={settled.needs} showsBatch={hasBatches} ref={map.file === picked?.file ? pickedCard : undefined} isPicked={map.file === picked?.file} />
+          <MapCard key={map.file} map={map} needs={settled.needs} showsBatch={hasBatches} ref={map.file === picked?.file ? pickedCard : undefined} isPicked={map.file === picked?.file} onEnlarge={() => setEnlarged(map)} />
         ))}
       </div>
+      {enlarged && <PictureViewer map={enlarged} onClose={() => setEnlarged(null)} />}
       {maps.length === 0 && (
         <p className="message">{catalog.maps.length === 0 ? "There are no maps here yet." : "No map has all of that. Try taking a filter off."}</p>
       )}

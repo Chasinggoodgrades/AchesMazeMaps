@@ -1,5 +1,5 @@
 export const KINDS = ["Maze", "Mix", "Slide"] as const;
-export const DIFFICULTIES = ["Easy", "Normal", "Hard"] as const;
+export const DIFFICULTIES = ["Easy", "Normal", "Hard", "Nightmare"] as const;
 
 export type Kind = (typeof KINDS)[number];
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -8,6 +8,8 @@ export interface GameMap {
   file: string;
   /** Its picture, in pics. */
   pic: string;
+  /** The same to look at closely, or null when there is none. */
+  large: string | null;
   /** The GitHub release that the file is in. */
   release: string;
   size: number;
@@ -18,9 +20,16 @@ export interface GameMap {
   difficulty: Difficulty;
   number: number;
   checkpoints: number;
+  /** Average length from one checkpoint to the next, as -cplength says in the game. Null when it was not saved. */
+  tiles: number | null;
+  /** How many patrols it has in all. Null when it was not saved. */
+  patrols: number | null;
   /** How many checkpoints have each challenge, by the generator's name for it. */
   has: Record<string, number>;
 }
+
+/** How many tiles of the way there are for each patrol, as the game's quest log says. Null when that is not known. */
+export const tilesPerPatrol = ({ tiles, checkpoints, patrols }: GameMap) => (tiles && patrols ? (tiles * checkpoints) / patrols : null);
 
 /** A category of one batch to download at once. Without a kind or difficulty it has those of every kind or difficulty. */
 export interface Pack {
@@ -57,6 +66,7 @@ function readMap(value: unknown, where: string): GameMap {
   return {
     file: text(map.file, `${where}.file`),
     pic: text(map.pic, `${where}.pic`),
+    large: map.large == null ? null : text(map.large, `${where}.large`),
     release: text(map.release, `${where}.release`),
     size: count(map.size, `${where}.size`),
     batch: count(map.batch, `${where}.batch`),
@@ -65,6 +75,8 @@ function readMap(value: unknown, where: string): GameMap {
     difficulty: oneOf(DIFFICULTIES, map.difficulty, `${where}.difficulty`),
     number: count(map.number, `${where}.number`),
     checkpoints: count(map.checkpoints, `${where}.checkpoints`),
+    tiles: map.tiles == null ? null : count(map.tiles, `${where}.tiles`),
+    patrols: map.patrols == null ? null : count(map.patrols, `${where}.patrols`),
     has: Object.fromEntries(Object.entries(object(map.has, `${where}.has`)).map(([what, n]) => [what, count(n, `${where}.has.${what}`)])),
   };
 }

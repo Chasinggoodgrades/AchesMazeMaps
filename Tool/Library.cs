@@ -2,20 +2,22 @@ using System.Text.Json;
 
 namespace MapSite;
 
-/// <summary>What the generator saves about a map.</summary>
-public record MapInfo(string Title, string Kind, string Difficulty, int Number, int Checkpoints, Dictionary<string, int> Has);
+/// <summary>What the generator saves about a map. Tiles is the average from one checkpoint to the next; the first maps came without it.</summary>
+public record MapInfo(string Title, string Kind, string Difficulty, int Number, int Checkpoints, int? Tiles, int? Patrols, Dictionary<string, int> Has);
 
 public record MapFile(string Path, MapInfo Info, int Batch)
 {
     public string Name => System.IO.Path.GetFileName(Path);
     public string Base => System.IO.Path.GetFileNameWithoutExtension(Path);
+    /// <summary>Of its picture to look at closely, in the folder with what is in the maps. The first maps came without it.</summary>
+    public string LargePicture => Base + "-large.png";
 }
 
 /// <summary>The maps folder, which has the maps by kind and difficulty.</summary>
 public static class Library
 {
     public static readonly string[] Kinds = ["Maze", "Mix", "Slide"];
-    public static readonly string[] Difficulties = ["Easy", "Normal", "Hard"];
+    public static readonly string[] Difficulties = ["Easy", "Normal", "Hard", "Nightmare"];
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
@@ -36,7 +38,7 @@ public static class Library
                 continue;
             }
 
-            foreach (var file in new[] { name + ".json", name + ".png" })
+            foreach (var file in new[] { name + ".json", name + ".png", name + "-large.png" })
             {
                 if (File.Exists(Path.Combine(beside, file))) File.Copy(Path.Combine(beside, file), Path.Combine(folders.Info, file), true);
             }

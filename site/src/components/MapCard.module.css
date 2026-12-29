@@ -4,6 +4,7 @@
   overflow: hidden;
   background: var(--card);
   border: 1px solid var(--line);
+  border-top: 5px solid var(--kind);
   border-radius: 8px;
 }
 
@@ -28,42 +29,142 @@
 }
 
 .about h2 {
+  color: var(--kind);
   font-size: 27px;
 }
 
-.about ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin: 0 0 6px;
+.picture {
+  position: relative;
+}
+
+.enlarge {
+  display: block;
+  width: 100%;
   padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  cursor: zoom-in;
+}
+
+.enlarge:focus-visible {
+  outline-offset: -3px;
+}
+
+.enlarge svg {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 5px;
+  box-sizing: content-box;
+  background: var(--deep);
+  border-radius: 5px;
+  opacity: 0.75;
+}
+
+.enlarge:hover svg {
+  opacity: 1;
+}
+
+.kind,
+.difficulty {
+  position: absolute;
+  top: 10px;
+  padding: 1px 10px;
+  border-radius: 5px;
+}
+
+.kind {
+  left: 10px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--kind);
+  font-weight: 700;
+  background: var(--deep);
+  box-shadow: inset 0 0 0 1.5px var(--kind);
+}
+
+.difficulty {
+  right: 10px;
+  color: var(--deep);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 8px;
+  color: var(--soft);
   font-size: 15px;
+  line-height: 1.2;
+  border-block: 1px solid var(--line);
+}
+
+.stats b {
+  display: block;
+  color: var(--ink);
+  font: 700 26px/1 Grenze, Georgia, serif;
+}
+
+.about ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 4px;
+  margin: 0 -6px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.15;
   list-style: none;
 }
 
 .about li {
-  padding: 2px 8px;
-  background: var(--high);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 37px;
+  padding: 0 6px;
   border-radius: 4px;
 }
 
+.about li svg {
+  flex: none;
+}
+
+.about li span::first-letter {
+  text-transform: uppercase;
+}
+
+.about li span {
+  display: block;
+}
+
+.about li b {
+  margin-left: auto;
+  color: var(--soft);
+}
+
 .about li.needed {
-  color: var(--deep);
-  background: var(--ice);
+  background: var(--high);
+  outline: 1px solid var(--ice);
 }
 
-.about li.rest {
-  padding: 0;
-  background: none;
-}
-
-.rest button {
+.rest {
+  align-self: flex-start;
   min-height: 0;
-  padding: 2px 8px;
+  margin-bottom: 6px;
+  padding: 2px 0;
+  color: var(--soft);
   font-size: 15px;
   text-decoration: underline;
   background: none;
   border: 0;
+}
+
+.rest:hover {
+  color: var(--ink);
+  background: none;
 }
 
 .about > :last-child {
@@ -72,13 +173,17 @@
 }
 
 .Easy {
-  color: var(--ice);
+  background: var(--ice);
 }
 
 .Normal {
-  color: var(--ink);
+  background: var(--ink);
 }
 
 .Hard {
-  color: var(--ember);
+  background: var(--ember);
+}
+
+.Nightmare {
+  background: var(--violet);
 }

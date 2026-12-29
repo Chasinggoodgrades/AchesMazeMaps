@@ -1,9 +1,10 @@
 import { useMemo } from "react";
 import { batchesIn, DIFFICULTIES, type GameMap, KINDS } from "../data/catalog.ts";
 import { challengesIn, nameOf } from "../data/challenges.ts";
-import { type Filters, fits, type Sort, SORTS } from "../data/filters.ts";
+import { type Filters, fits, type Length, LENGTHS, type Sort, SORTS } from "../data/filters.ts";
 import { Choice } from "./Choice.tsx";
 import styles from "./FilterBar.module.css";
+import { KindIcon } from "./KindIcon.tsx";
 
 interface Props {
   maps: GameMap[];
@@ -21,7 +22,19 @@ export function FilterBar({ maps, filters, onChange, onRandom }: Props) {
   return (
     <div className={styles.bar}>
       <div className={`row ${styles.kinds}`}>
-        <Choice options={[null, ...KINDS]} value={filters.kind} onChange={(kind) => onChange({ kind })} label={(kind) => `${kind ?? "All"} ${countOf(kind)}`} />
+        {[null, ...KINDS].map((kind) => (
+          <button
+            key={kind ?? ""}
+            type="button"
+            data-kind={kind ?? undefined}
+            className={kind === filters.kind ? "on" : undefined}
+            aria-pressed={kind === filters.kind}
+            onClick={() => onChange({ kind })}
+          >
+            {kind && <KindIcon kind={kind} />}
+            {kind ?? "All"} {countOf(kind)}
+          </button>
+        ))}
       </div>
       <div className="row">
         <Choice
@@ -49,6 +62,14 @@ export function FilterBar({ maps, filters, onChange, onRandom }: Props) {
                 {nameOf(what, 2)}
               </option>
             ))}
+        </select>
+        <select aria-label="Checkpoint length" value={filters.length ?? ""} onChange={(e) => onChange({ length: (e.target.value || null) as Length | null })}>
+          <option value="">Any checkpoint length</option>
+          {Object.entries(LENGTHS).map(([length, { label }]) => (
+            <option key={length} value={length}>
+              {label}
+            </option>
+          ))}
         </select>
         {batches.length > 1 && (
           <select aria-label="Batch" value={filters.batch ?? ""} onChange={(e) => onChange({ batch: Number(e.target.value) || null })}>

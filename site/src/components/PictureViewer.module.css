@@ -1,0 +1,48 @@
+.viewer {
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  cursor: zoom-out;
+}
+
+.viewer::backdrop {
+  background: rgb(6 8 13 / 95%);
+}
+
+.head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+}
+
+.head h2 {
+  font-size: 30px;
+}
+
+.head button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+
+.frame {
+  position: relative;
+  width: min(94vw, 1200px, (100dvh - 90px) * var(--shape));
+  aspect-ratio: var(--shape);
+}
+
+.frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+}

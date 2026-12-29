@@ -9,8 +9,25 @@
   --soft: #a9b3c9;
   --ice: #86c8ff;
   --ember: #ff8072;
+  --violet: #c9a2ff;
+  --maze: #f0935a;
+  --mix: #f07fc4;
+  --slide: #5f9dff;
   --go: #d9412f;
   --go-high: #ec5441;
+}
+
+/* What belongs to a kind of map takes its colour from here. */
+[data-kind="Maze"] {
+  --kind: var(--maze);
+}
+
+[data-kind="Mix"] {
+  --kind: var(--mix);
+}
+
+[data-kind="Slide"] {
+  --kind: var(--slide);
 }
 
 * {
@@ -35,7 +52,32 @@ h2 {
 }
 
 main {
-  padding-block: 28px;
+  padding-block: 14px 28px;
+}
+
+.tabs {
+  display: flex;
+  gap: 26px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs a {
+  margin-bottom: -1px;
+  padding: 8px 2px;
+  color: var(--soft);
+  font: 600 25px/1.2 Grenze, Georgia, serif;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+.tabs a:hover,
+.tabs a[aria-current] {
+  color: var(--ink);
+}
+
+.tabs a[aria-current] {
+  border-color: var(--go-high);
 }
 
 footer {

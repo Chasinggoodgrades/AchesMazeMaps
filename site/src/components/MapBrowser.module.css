@@ -11,6 +11,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
   gap: 18px;
+  /* One that is opened leaves those beside it as they are. */
+  align-items: start;
 }
 
 .more {

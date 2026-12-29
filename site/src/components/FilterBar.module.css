@@ -4,8 +4,21 @@
 }
 
 .kinds button {
+  display: flex;
+  gap: 7px;
+  align-items: center;
   padding-inline: 22px;
   font-size: 19px;
+}
+
+.kinds [data-kind] {
+  color: var(--kind);
+  border-color: var(--kind);
+}
+
+.kinds [data-kind]:global(.on) {
+  color: var(--deep);
+  background: var(--kind);
 }
 
 .search {
