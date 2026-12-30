@@ -1,9 +1,13 @@
+using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace MapSite;
 
-/// <summary>What the generator saves about a map. Tiles is the average from one checkpoint to the next; the first maps came without it.</summary>
-public record MapInfo(string Title, string Kind, string Difficulty, int Number, int Checkpoints, int? Tiles, int? Patrols, Dictionary<string, int> Has);
+/// <summary>What the generator saves about a map. Tiles is the average from one checkpoint to the next; the first maps came without it.
+/// Date is the day that it was built, which this tool adds.</summary>
+public record MapInfo(string Title, string Kind, string Difficulty, int Number, DateOnly? Date, int Checkpoints, int? Tiles, int? Patrols, Dictionary<string, int> Has);
 
 public record MapFile(string Path, MapInfo Info, int Batch)
 {
@@ -20,6 +24,7 @@ public static class Library
     public static readonly string[] Difficulties = ["Easy", "Normal", "Hard", "Nightmare"];
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>Copies in maps from elsewhere. Those from the generator are in the folder already.</summary>
     public static void Add(Folders folders, IEnumerable<string> from)
@@ -61,7 +66,7 @@ public static class Library
         {
             if (ReadInfo(folders.Info, Path.GetFileNameWithoutExtension(path)) is { } info)
             {
-                found.Add((path, info));
+                found.Add((path, info.Date != null ? info : info with { Date = SaveDate(folders.Info, path) }));
             }
             else
             {
@@ -77,6 +82,17 @@ public static class Library
         }
 
         return maps;
+    }
+
+    // Kept with what is in the map, as the file may get another date when it is copied or downloaded.
+    private static DateOnly SaveDate(string folder, string map)
+    {
+        var date = DateOnly.FromDateTime(File.GetLastWriteTime(map));
+        string path = Path.Combine(folder, Path.GetFileNameWithoutExtension(map) + ".json");
+        var info = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        info["date"] = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        File.WriteAllText(path, info.ToJsonString(Indented));
+        return date;
     }
 
     private static MapInfo? ReadInfo(string folder, string name)

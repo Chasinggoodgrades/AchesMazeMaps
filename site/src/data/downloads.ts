@@ -12,6 +12,8 @@ export const zipLink = (release: string, file: string) => (import.meta.env.DEV ?
 export const sizeOf = (pack: Pack) => pack.files.reduce((sum, { size }) => sum + size, 0);
 
 export const formatSize = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`);
+/** From 2026-12-29 to Dec 29, 2026. */
+export const formatDate = (date: string) => new Date(date).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" });
 export const formatCount = (maps: number) => `${maps} ${maps === 1 ? "map" : "maps"}`;
 
 /** Where a picture is, by its name in maps.json. */

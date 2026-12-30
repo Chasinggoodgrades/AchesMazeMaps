@@ -98,6 +98,19 @@
   color: var(--deep);
 }
 
+/* In the corner opposite the enlarge icon. */
+.date {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  padding: 2px 8px;
+  font-size: 16px;
+  line-height: 1.2;
+  background: var(--deep);
+  border-radius: 5px;
+  pointer-events: none;
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(3, auto);

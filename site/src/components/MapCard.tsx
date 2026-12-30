@@ -2,7 +2,7 @@ import { IconArrowsMaximize } from "@tabler/icons-react";
 import { type Ref, useState } from "react";
 import { type GameMap, tilesPerPatrol } from "../data/catalog.ts";
 import { aboutOf, challengesOf, nameOf } from "../data/challenges.ts";
-import { formatSize, mapLink, picture } from "../data/downloads.ts";
+import { formatDate, formatSize, mapLink, picture } from "../data/downloads.ts";
 import { type Filters, numberOf } from "../data/filters.ts";
 import { ChallengeIcon } from "./ChallengeIcon.tsx";
 import { KindIcon } from "./KindIcon.tsx";
@@ -42,6 +42,11 @@ export function MapCard({ map, needs, showsBatch, isPicked, onEnlarge, ref }: Pr
           </span>
           <b className={`${styles.difficulty} ${styles[map.difficulty]}`}>{map.difficulty}</b>
         </div>
+        {map.date !== null && (
+          <time className={styles.date} dateTime={map.date}>
+            {formatDate(map.date)}
+          </time>
+        )}
       </div>
       <div className={styles.about}>
         <h2>{map.title}</h2>

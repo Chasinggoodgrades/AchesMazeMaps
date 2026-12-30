@@ -39,7 +39,7 @@ public static class Site
             maps = maps.Select(m => new
             {
                 file = m.Name, pic = m.Base + ".png", large = HasLarge(m) ? $"large/{m.Base}.png" : null, release = releases[m], size = new FileInfo(m.Path).Length, m.Batch,
-                m.Info.Title, m.Info.Kind, m.Info.Difficulty, m.Info.Number, m.Info.Checkpoints, m.Info.Tiles, m.Info.Patrols, m.Info.Has
+                m.Info.Title, m.Info.Kind, m.Info.Difficulty, m.Info.Number, m.Info.Date, m.Info.Checkpoints, m.Info.Tiles, m.Info.Patrols, m.Info.Has
             }),
             packs
         };

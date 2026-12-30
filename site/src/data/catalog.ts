@@ -19,6 +19,8 @@ export interface GameMap {
   kind: Kind;
   difficulty: Difficulty;
   number: number;
+  /** The day it was built, as 2026-12-29. Null when it was not saved. */
+  date: string | null;
   checkpoints: number;
   /** Average length from one checkpoint to the next, as -cplength says in the game. Null when it was not saved. */
   tiles: number | null;
@@ -56,6 +58,8 @@ const object = (value: unknown, where: string) =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : fail(where, "an object");
 const text = (value: unknown, where: string) => (typeof value === "string" && value !== "" ? value : fail(where, "a text"));
 const count = (value: unknown, where: string) => (typeof value === "number" && value >= 0 ? value : fail(where, "a number"));
+const day = (value: unknown, where: string) =>
+  typeof value === "string" && /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value)) ? value : fail(where, "a day like 2026-12-29");
 const list = <T>(value: unknown, where: string, read: (item: unknown, where: string) => T) =>
   Array.isArray(value) ? value.map((item, i) => read(item, `${where}[${i}]`)) : fail(where, "a list");
 const oneOf = <T extends string>(options: readonly T[], value: unknown, where: string) =>
@@ -74,6 +78,7 @@ function readMap(value: unknown, where: string): GameMap {
     kind: oneOf(KINDS, map.kind, `${where}.kind`),
     difficulty: oneOf(DIFFICULTIES, map.difficulty, `${where}.difficulty`),
     number: count(map.number, `${where}.number`),
+    date: map.date == null ? null : day(map.date, `${where}.date`),
     checkpoints: count(map.checkpoints, `${where}.checkpoints`),
     tiles: map.tiles == null ? null : count(map.tiles, `${where}.tiles`),
     patrols: map.patrols == null ? null : count(map.patrols, `${where}.patrols`),
