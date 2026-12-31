@@ -71,6 +71,7 @@
 .times {
   min-height: 0;
   margin-top: auto;
+  --behind: var(--ground);
   padding: 7px 12px;
   line-height: 1.35;
   text-align: left;
@@ -83,18 +84,16 @@
 }
 
 .times > span > :first-child {
+  flex: none;
   width: 52px;
+}
+
+.times > span > :last-child:not(:first-child) {
+  margin-left: auto;
 }
 
 .times > span:only-child > .soft:only-child {
   width: auto;
-}
-
-.holder {
-  margin-left: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .times + :global(.download) {

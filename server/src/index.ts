@@ -40,10 +40,13 @@ class Refusal extends Error {
 }
 
 const reply = (value: unknown, status = 200) => Response.json(value, { status, headers: HEADERS });
+const prepared = (body: string) => new Response(body, { headers: { ...HEADERS, "Content-Type": "application/json", "Cache-Control": "max-age=60" } });
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Without the number behind it, by which anyone could be added as a friend. */
 const shortName = (player: string) => player.split("#")[0]!;
+/** Of a team everyone's. */
+const namesOf = (player: string, isWhole = false) => player.split(" ").map((one) => (isWhole ? one : shortName(one))).join(", ");
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -52,7 +55,9 @@ export default {
       const { pathname, searchParams } = new URL(request.url);
       switch (`${request.method} ${pathname}`) {
         case "GET /summary":
-          return new Response(await summary(env), { headers: { ...HEADERS, "Content-Type": "application/json", "Cache-Control": "max-age=60" } });
+          return prepared((await numbers(env)).summary);
+        case "GET /leaders":
+          return prepared((await numbers(env)).leaders);
         case "GET /times":
           return reply(await board(request, env, searchParams.get("map")));
         case "POST /downloads":
@@ -117,7 +122,7 @@ async function countDownload(request: Request, env: Env) {
 
 function isSaveFile(value: unknown): value is SaveFile {
   const { player, map, lines } = (value ?? {}) as Partial<SaveFile>;
-  return isPlayer(player) && isMaze(map) && Array.isArray(lines) && lines.length <= MOST_LINES && lines.every((line) => typeof line === "string");
+  return (player === null || isPlayer(player)) && isMaze(map) && Array.isArray(lines) && lines.length <= MOST_LINES && lines.every((line) => typeof line === "string");
 }
 
 async function addTimes(request: Request, env: Env) {
@@ -126,11 +131,14 @@ async function addTimes(request: Request, env: Env) {
   if (!Array.isArray(files) || files.length > MOST_FILES) throw new Refusal(400, `Send up to ${MOST_FILES} files at once.`);
 
   let refused = 0;
-  const times: Best[] = [];
+  const times = new Map<string, Best>(); // a team has a file for each win, and only its fastest matters
   for (const file of files) {
     const found = isSaveFile(file) ? read(file, env.SAVE_KEY) : null;
-    if (found) times.push(...found);
-    else refused++;
+    if (!found) refused++;
+    for (const time of found ?? []) {
+      const key = `${time.map} ${time.mode} ${time.player}`;
+      if (time.tenths < (times.get(key)?.tenths ?? Infinity)) times.set(key, time);
+    }
   }
 
   // All of them in one go. A time only takes the place of a slower one, and one that was removed stays so.
@@ -140,9 +148,9 @@ async function addTimes(request: Request, env: Env) {
      ON CONFLICT (map, mode, player) DO UPDATE SET tenths = excluded.tenths, core = excluded.core, day = excluded.day
      WHERE excluded.tenths < times.tenths AND times.removed = 0
      RETURNING map, mode, tenths`,
-  ).bind(JSON.stringify(times), today()).all<{ map: string; mode: Mode; tenths: number }>();
+  ).bind(JSON.stringify([...times.values()]), today()).all<{ map: string; mode: Mode; tenths: number }>();
   if (results.length > 0) await renewSummary(env);
-  return { added: results, known: times.length - results.length, refused };
+  return { added: results, known: times.size - results.length, refused };
 }
 
 interface Row {
@@ -169,30 +177,58 @@ async function board(request: Request, env: Env, map: string | null) {
   return Object.fromEntries(
     MODES.map((mode) => [
       mode,
-      results.filter((row) => row.mode === mode).map(({ id, player, tenths, core, day, removed }) => ({ id, name: isAdmin ? player : shortName(player), tenths, core, day, removed: removed === 1 })),
+      results.filter((row) => row.mode === mode).map(({ id, player, tenths, core, day, removed }) => ({ id, name: namesOf(player, isAdmin), tenths, core, day, removed: removed === 1 })),
     ]),
   );
 }
 
-// ---- The numbers on the cards
+// ---- The numbers on the cards and the leaderboards
 
-async function summary(env: Env): Promise<string> {
+/** Both as the site gets them. Kept on lines of their own: the downloads change all the time, the rest only when a time does. */
+async function numbers(env: Env): Promise<{ summary: string; leaders: string }> {
   const now = Date.now();
   const last = await env.DB.prepare("SELECT made, body FROM summary WHERE id = 1").first<{ made: number; body: string }>();
-  if (last && now - last.made < SUMMARY_FOR) return last.body;
+  let [downloads, records, leaders] = last?.body.split("\n") ?? [];
+  if (!last || now - last.made >= SUMMARY_FOR || !leaders) {
+    downloads = await jsonFrom(env, "SELECT json_group_object(map, count) AS json FROM downloads");
+    if (!last?.made || !records || !leaders) {
+      records = await findRecords(env);
+      leaders = await jsonFrom(env, LEADERS);
+    }
 
-  const downloads = await env.DB.prepare("SELECT map, count FROM downloads").all<{ map: string; count: number }>();
+    await env.DB.prepare("INSERT INTO summary (id, made, body) VALUES (1, ?1, ?2) ON CONFLICT (id) DO UPDATE SET made = excluded.made, body = excluded.body").bind(now, [downloads, records, leaders].join("\n")).run();
+    await env.DB.prepare("DELETE FROM visits WHERE day < ?1").bind(today()).run();
+  }
+
+  return { summary: `{"downloads":${downloads},"records":${records}}`, leaders };
+}
+
+const jsonFrom = async (env: Env, sql: string) => (await env.DB.prepare(sql).first<{ json: string }>())!.json;
+
+async function findRecords(env: Env): Promise<string> {
   // Beside MIN, SQLite gives the other columns of the row that has it.
-  const records = await env.DB.prepare("SELECT map, mode, player, core, MIN(tenths) AS tenths FROM times WHERE removed = 0 GROUP BY map, mode")
+  const { results } = await env.DB.prepare("SELECT map, mode, player, core, MIN(tenths) AS tenths FROM times WHERE removed = 0 GROUP BY map, mode")
     .all<{ map: string; mode: Mode; player: string; core: string | null; tenths: number }>();
   const best: Record<string, Partial<Record<Mode, { name: string; tenths: number; core: string | null }>>> = {};
-  for (const { map, mode, player, tenths, core } of records.results) (best[map] ??= {})[mode] = { name: shortName(player), tenths, core };
-
-  const body = JSON.stringify({ downloads: Object.fromEntries(downloads.results.map(({ map, count }) => [map, count])), records: best });
-  await env.DB.prepare("INSERT INTO summary (id, made, body) VALUES (1, ?1, ?2) ON CONFLICT (id) DO UPDATE SET made = excluded.made, body = excluded.body").bind(now, body).run();
-  await env.DB.prepare("DELETE FROM visits WHERE day < ?1").bind(today()).run();
-  return body;
+  for (const { map, mode, player, tenths, core } of results) (best[map] ??= {})[mode] = { name: namesOf(player), tenths, core };
+  return JSON.stringify(best);
 }
+
+/**
+ * All times, with maps and players by numbers, as each comes up many times. The site works the leaderboards out of them, as only
+ * it knows the maps. Put together by the database, as the script has just 10 milliseconds.
+ */
+const LEADERS = `
+  WITH one AS (SELECT times.id, map, mode, tenths, day, who.value AS player
+      FROM times, json_each('["' || replace(player, ' ', '","') || '"]') AS who WHERE removed = 0),
+    players AS (SELECT player, ROW_NUMBER() OVER (ORDER BY player) AS number FROM (SELECT DISTINCT player FROM one)),
+    maps AS (SELECT map, ROW_NUMBER() OVER (ORDER BY map) AS number FROM (SELECT DISTINCT map FROM one)),
+    runs AS (SELECT json_array(maps.number, mode, tenths, day, json_group_array(players.number)) AS run
+      FROM one JOIN players USING (player) JOIN maps USING (map) GROUP BY one.id)
+  SELECT json_object(
+    'maps', (SELECT json_group_object(CAST(number AS TEXT), map) FROM maps),
+    'players', (SELECT json_group_object(CAST(number AS TEXT), substr(player, 1, instr(player, '#') - 1)) FROM players),
+    'times', (SELECT json_group_array(json(run)) FROM runs)) AS json`;
 
 const renewSummary = (env: Env) => env.DB.prepare("UPDATE summary SET made = 0").run();
 

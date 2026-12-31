@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
+
 interface Props<T> {
   options: readonly T[];
   value: T;
   onChange: (value: T) => void;
-  label: (option: T) => string;
+  label: (option: T) => ReactNode;
 }
 
 /** Buttons of which one is on. */

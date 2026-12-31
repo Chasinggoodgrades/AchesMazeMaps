@@ -2,6 +2,7 @@
 export interface Best {
   map: string;
   mode: Mode;
+  /** Of a team everyone, in order of name with a space between. */
   player: string;
   tenths: number;
   core: string | null;
@@ -10,9 +11,12 @@ export interface Best {
 export const MODES = ["solo", "team", "coop"] as const;
 export type Mode = (typeof MODES)[number];
 
-/** A file as the site sends it: whose folder it was in, the maze code that it is named after, and its lines. */
+/**
+ * A file as the site sends it: whose folder it was in, the maze code that it is named after, and its lines. That of a team's
+ * win says itself who they are, and has no player here.
+ */
 export interface SaveFile {
-  player: string;
+  player: string | null;
   map: string;
   lines: string[];
 }
@@ -39,19 +43,31 @@ export function sign(texts: string[]): string {
 export const isMaze = (code: unknown): code is string => typeof code === "string" && /^-?\d{1,10}-[0-9A-F]{8}$/.test(code);
 
 /** Only names that Battle.net gave out. Anyone can call themself anything offline. */
-export const isPlayer = (name: unknown): name is string => typeof name === "string" && /^[^\s#/\\<>"]{2,24}#\d{3,8}$/u.test(name);
+export const isPlayer = (name: unknown): name is string => typeof name === "string" && /^[^\s\p{C}#/\\<>"]{2,24}#\d{3,8}$/u.test(name);
 
 function tenthsOf(seconds: string | undefined): number {
   const parts = /^(\d{1,6})\.(\d)$/.exec(seconds ?? "");
   return parts ? Number(parts[1]) * 10 + Number(parts[2]) : 0;
 }
 
-/** Null when it is not as the map wrote it. An edited map has times of its own, which the site has no place for. */
+/**
+ * Null when it is not as the map wrote it. An edited map has times of its own, which the site has no place for. A player's own
+ * file also has their best times in teams, but not who else was there, so those only count from the file of the win.
+ */
 export function read({ player, map, lines }: SaveFile, key: string): Best[] | null {
   const signed = lines.slice(0, -1);
-  if (lines.at(-1) !== `sign=${sign([key, `${player}/maps/${map}`, ...signed, key])}`) return null;
+  if (lines.at(-1) !== `sign=${sign([key, player === null ? `runs/${map}` : `${player}/maps/${map}`, ...signed, key])}`) return null;
 
   const values = new Map(signed.map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]));
   if (values.get("edited") === "1") return [];
-  return MODES.map((mode) => ({ map, mode, player, tenths: tenthsOf(values.get(`best.${mode}`)), core: values.get(`core.${mode}`) ?? null })).filter(({ tenths }) => tenths > 0);
+  if (player !== null) {
+    const tenths = tenthsOf(values.get("best.solo"));
+    return tenths > 0 ? [{ map, mode: "solo", player, tenths, core: values.get("core.solo") ?? null }] : [];
+  }
+
+  const mode = MODES.find((one) => one !== "solo" && one === values.get("mode"));
+  const team = [...new Set([...values].filter(([name]) => name.startsWith("player.")).map(([, name]) => name))].sort();
+  const tenths = tenthsOf(values.get("time"));
+  if (!mode || tenths === 0 || team.length === 0 || !team.every(isPlayer)) return null;
+  return [{ map, mode, player: team.join(" "), tenths, core: values.get("core") ?? null }];
 }

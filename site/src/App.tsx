@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ChallengeGuide } from "./components/ChallengeGuide.tsx";
 import { AdminSignIn } from "./components/AdminSignIn.tsx";
 import { ErrorCard } from "./components/ErrorCard.tsx";
+import { Leaderboards } from "./components/Leaderboards.tsx";
 import { MapBrowser } from "./components/MapBrowser.tsx";
 import { SiteHeader } from "./components/SiteHeader.tsx";
 import { UploadTimes } from "./components/UploadTimes.tsx";
@@ -11,7 +12,12 @@ import { HAS_SERVER, loadSummary, NO_SUMMARY } from "./data/server.ts";
 const TABS = [
   { hash: "#maps", name: "Maps" },
   { hash: "#challenges", name: "Challenges" },
-  ...(HAS_SERVER ? [{ hash: "#times", name: "Upload times" }] : []),
+  ...(HAS_SERVER
+    ? [
+        { hash: "#leaders", name: "Leaderboards" },
+        { hash: "#times", name: "Upload times" },
+      ]
+    : []),
 ];
 
 export function App() {
@@ -56,6 +62,7 @@ export function App() {
           ))}
         </nav>
         {!isAdmin && tab === "#challenges" && <ChallengeGuide maps={catalog?.maps ?? []} />}
+        {!isAdmin && tab === "#leaders" && catalog && <Leaderboards maps={catalog.maps} />}
         {!isAdmin && tab === "#times" && catalog && <UploadTimes maps={catalog.maps} onAdded={refresh} />}
         {isAdmin && <AdminSignIn />}
         {/* Stays there behind the other tabs, to keep its filters. */}

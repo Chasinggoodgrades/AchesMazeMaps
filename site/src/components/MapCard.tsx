@@ -4,10 +4,11 @@ import { type GameMap, tilesPerPatrol } from "../data/catalog.ts";
 import { aboutOf, challengesOf, nameOf } from "../data/challenges.ts";
 import { formatDate, formatSize, mapLink, picture, shareLink } from "../data/downloads.ts";
 import { type Filters, numberOf } from "../data/filters.ts";
-import { countDownload, downloadsOf, formatTime, HAS_SERVER, MODES, type Summary } from "../data/server.ts";
+import { countDownload, downloadsOf, formatTime, HAS_SERVER, MODES, namesIn, type Summary } from "../data/server.ts";
 import { ChallengeIcon } from "./ChallengeIcon.tsx";
 import { KindIcon } from "./KindIcon.tsx";
 import styles from "./MapCard.module.css";
+import { Circles } from "./People.tsx";
 
 const SHOWN_AT_FIRST = 6;
 
@@ -103,7 +104,7 @@ export function MapCard({ map, needs, showsBatch, isPicked, onEnlarge, summary, 
               return (
                 best && (
                   <span key={mode}>
-                    <span className="soft">{name}</span> <b>{formatTime(best.tenths)}</b> <span className={styles.holder}>{best.name}</span>
+                    <span className="soft">{name}</span> <b>{formatTime(best.tenths)}</b> <Circles names={namesIn(best.name)} size={21} />
                   </span>
                 )
               );

@@ -47,6 +47,8 @@ The last two are kept at Cloudflare and must never be in this repo. After a chan
 
 To delete a time, open the site with `#admin` at the end of its address and sign in. The times of each map then have a button for it. A deleted time can be put back, and stays off when its player uploads again.
 
+A win as a team or in co-op saves the same file for everyone who was there, in the `runs` folder of each. Any one of them can upload it, and the whole team goes up.
+
 Times only count on maps that carry their maze code, which are those built since 2026-12-31. `npm test` checks the script, and `npm run local` runs it on this computer.
 
 ## Releasing maps

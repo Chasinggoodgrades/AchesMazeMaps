@@ -1,0 +1,36 @@
+.badge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--deep);
+  font-family: Grenze, Georgia, serif;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 50%;
+}
+
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 16px;
+}
+
+.people > span {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+/* Over one another a little, with an edge in the colour of what is behind them. */
+.circles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 0;
+  padding-right: 5px;
+}
+
+.circles .badge {
+  margin-right: -5px;
+  box-shadow: 0 0 0 2px var(--behind, var(--card));
+}

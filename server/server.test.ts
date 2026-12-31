@@ -22,18 +22,42 @@ function save(player: string, values: Record<string, string>, map = MAP) {
   return { player, map, lines: [...lines, `sign=${sign([KEY, `${player}/maps/${map}`, ...lines, KEY])}`] };
 }
 
+function win(team: string[], time: string, values: Record<string, string> = {}, map = MAP) {
+  const lines = ["version=1", "core=1.1", ...Object.entries({ mode: "team", time, ...values }).map(([name, value]) => `${name}=${value}`), ...team.map((one, i) => `player.${i + 1}=${one}`)];
+  return { player: null, map, lines: [...lines, `sign=${sign([KEY, `runs/${map}`, ...lines, KEY])}`] };
+}
+
+test("one file of a win puts the whole team up, once", async () => {
+  const ask = start();
+  const add = async (...files: unknown[]) => (await ask("POST", "/times", { files })).body;
+  const team = ["Bob#5678", "Ann#1234", "Cid#1111"];
+  assert.deepEqual(await add(win(team, "90.0"), win(team, "80.5"), win(team, "85.0")), { added: [{ map: MAP, mode: "team", tenths: 805 }], known: 0, refused: 0 });
+  assert.equal((await add(win([...team].reverse(), "80.5"))).known, 1);
+  assert.equal((await add(win(["Ann#1234", "Bob#5678"], "100.0"), win(team, "70.0", { mode: "coop" }))).added.length, 2);
+  await add(save("Bob#5678", { "best.solo": "61.5" }));
+  const { body } = await ask("GET", `/times?map=${MAP}`);
+  assert.deepEqual(body.team.map((t: any) => [t.name, t.tenths, t.core]), [["Ann, Bob, Cid", 805, "1.1"], ["Ann, Bob", 1000, "1.1"]]);
+  assert.equal((await ask("GET", "/summary")).body.records[MAP].team.name, "Ann, Bob, Cid");
+  const leaders = (await ask("GET", "/leaders")).body;
+  assert.deepEqual([leaders.maps, leaders.players], [{ 1: MAP }, { 1: "Ann", 2: "Bob", 3: "Cid" }]);
+  assert.deepEqual(leaders.times.map(([map, mode, tenths, , team]: any) => [map, mode, tenths, ...team.sort()]), [[1, "team", 805, 1, 2, 3], [1, "team", 1000, 1, 2], [1, "coop", 700, 1, 2, 3], [1, "solo", 615, 2]]);
+  const good = win(team, "50.0");
+  const bad = [{ ...good, player: "Ann#1234" }, { ...good, lines: good.lines.map((l) => l.replace("Cid", "Dan")) }, win(["Ann#1234", "Bob"], "50.0"), win([], "50.0"), win(team, "50.0", { mode: "solo" }), win(team, "x")];
+  assert.deepEqual(await add(...bad), { added: [], known: 0, refused: bad.length });
+});
+
 test("times go up, and only faster ones take their place", async () => {
   const ask = start();
   const add = async (...files: unknown[]) => (await ask("POST", "/times", { files })).body;
   assert.deepEqual(await add(save("Ann#1234", { "best.solo": "61.5", "core.solo": "1.0", "best.coop": "50.0" })), {
-    added: [{ map: MAP, mode: "solo", tenths: 615 }, { map: MAP, mode: "coop", tenths: 500 }], known: 0, refused: 0,
+    added: [{ map: MAP, mode: "solo", tenths: 615 }], known: 0, refused: 0,
   });
-  assert.equal((await add(save("Ann#1234", { "best.solo": "61.5", "best.coop": "50.0" }))).known, 2);
+  assert.equal((await add(save("Ann#1234", { "best.solo": "61.5", "best.coop": "50.0" }))).known, 1);
   assert.equal((await add(save("Ann#1234", { "best.solo": "70.0" }))).known, 1);
   assert.equal((await add(save("Ann#1234", { "best.solo": "60.0", "core.solo": "1.1" }), save("Bob#5678", { "best.solo": "59.9" }))).added.length, 2);
   const { body } = await ask("GET", `/times?map=${MAP}`);
   assert.deepEqual(body.solo.map((t: any) => [t.name, t.tenths, t.core]), [["Bob", 599, null], ["Ann", 600, "1.1"]]);
-  assert.deepEqual((await ask("GET", "/summary")).body.records[MAP], { solo: { name: "Bob", tenths: 599, core: null }, coop: { name: "Ann", tenths: 500, core: null } });
+  assert.deepEqual((await ask("GET", "/summary")).body.records[MAP], { solo: { name: "Bob", tenths: 599, core: null } });
 });
 
 test("no time gets in that the map did not write", async () => {
@@ -69,6 +93,15 @@ test("only the admin can remove a time, and it stays away", async () => {
   assert.deepEqual(seen.map((t: any) => [t.name, t.removed]), [["Ann#1234", true], ["Bob#5678", false]]);
   await ask("PATCH", "/times", { id, removed: false }, { password: PASSWORD });
   assert.equal((await ask("GET", `/times?map=${MAP}`)).body.solo.length, 2);
+});
+
+test("the leaderboards are there without any times, and follow what is removed", async () => {
+  const ask = start();
+  assert.deepEqual((await ask("GET", "/leaders")).body, { maps: {}, players: {}, times: [] });
+  await ask("POST", "/times", { files: [save("Ann#1234", { "best.solo": "10.0" })] });
+  assert.equal((await ask("GET", "/leaders")).body.times.length, 1);
+  await ask("PATCH", "/times", { id: 1, removed: true }, { password: PASSWORD });
+  assert.deepEqual((await ask("GET", "/leaders")).body.times, []);
 });
 
 test("nobody can go on guessing the password", async () => {

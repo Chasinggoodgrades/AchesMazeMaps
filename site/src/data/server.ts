@@ -1,4 +1,5 @@
 import type { GameMap } from "./catalog.ts";
+import type { AllTimes } from "./leaders.ts";
 
 /** The ways to play that have times of their own, as save files call them. */
 export const MODES = [
@@ -8,6 +9,10 @@ export const MODES = [
 ] as const;
 
 export type Mode = (typeof MODES)[number]["mode"];
+export const nameOfMode = (mode: Mode) => MODES.find((one) => one.mode === mode)?.name ?? "";
+
+/** The server puts a comma between the names of a team. */
+export const namesIn = (name: string) => name.split(", ");
 
 /** Downloads and best times of all maps, by their maze codes. */
 export interface Summary {
@@ -17,6 +22,7 @@ export interface Summary {
 
 export interface Time {
   id: number;
+  /** Of a team everyone's. */
   name: string;
   tenths: number;
   core: string | null;
@@ -25,9 +31,9 @@ export interface Time {
   removed: boolean;
 }
 
-/** A save file: whose folder it was in, the maze code that it is named after, and its lines. */
+/** A save file: whose folder it was in, the maze code that it is named after, and its lines. That of a team's win has no player. */
 export interface SaveFile {
-  player: string;
+  player: string | null;
   map: string;
   lines: string[];
 }
@@ -69,6 +75,7 @@ async function ask<T>(path: string, options?: RequestInit): Promise<T> {
   return body as T;
 }
 
+export const loadLeaders = () => ask<AllTimes>("/leaders", { cache: "no-cache" });
 export const loadSummary = () => ask<Summary>("/summary", { cache: "no-cache" });
 
 /** Goes on in the background while the download starts. Those made while working on the site don't count. */

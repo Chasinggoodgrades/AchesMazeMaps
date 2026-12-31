@@ -2,7 +2,7 @@ import { IconFolderOpen } from "@tabler/icons-react";
 import { type ChangeEvent, type InputHTMLAttributes, useEffect, useMemo, useRef, useState } from "react";
 import type { GameMap } from "../data/catalog.ts";
 import { type Found, readFolder } from "../data/saveFiles.ts";
-import { type Added, formatTime, MODES, sendTimes } from "../data/server.ts";
+import { type Added, formatTime, nameOfMode, sendTimes } from "../data/server.ts";
 import { ErrorCard } from "./ErrorCard.tsx";
 import styles from "./UploadTimes.module.css";
 
@@ -39,7 +39,7 @@ export function UploadTimes({ maps, onAdded }: { maps: GameMap[]; onAdded: () =>
   return (
     <section className={styles.upload}>
       <h2>Put your best times on the site</h2>
-      <p>The game saves your best time on every map you finish. Pick this folder, and all of them go up at once:</p>
+      <p>The game saves your best time on every map you finish. Pick this folder, and all of them go up at once. A team win goes up for everyone who was there:</p>
       <code>{FOLDER}</code>
       <label className={`download ${styles.pick}`}>
         <IconFolderOpen size={22} aria-hidden />
@@ -63,10 +63,10 @@ function Result({ found, result, byMaze }: { found: Found; result: Added; byMaze
           {result.added.length} new {result.added.length === 1 ? "time" : "times"}
         </h3>
         <ul>
-          {result.added.map(({ map, mode, tenths }) => (
-            <li key={map + mode}>
+          {result.added.map(({ map, mode, tenths }, i) => (
+            <li key={i}>
               <a href={`#map-${byMaze.get(map)?.number}`}>{byMaze.get(map)?.title}</a>
-              <span className="soft">{MODES.find((one) => one.mode === mode)?.name}</span>
+              <span className="soft">{nameOfMode(mode)}</span>
               <b>{formatTime(tenths)}</b>
             </li>
           ))}
@@ -79,5 +79,6 @@ function Result({ found, result, byMaze }: { found: Found; result: Added; byMaze
   if (result.refused > 0) return <ErrorCard title="Those files were changed">They aren't as the game wrote them, so their times don't count.</ErrorCard>;
   if (result.known > 0) return <p>Your times are all up already. Nothing new since then.</p>;
   if (found.hasOffline && found.files.length === 0) return <ErrorCard title="Those games were played offline">Only times under your Battle.net name count.</ErrorCard>;
+  if (found.hasOldTeam && found.files.length === 0) return <ErrorCard title="Those team times are from an older map">It didn't save who was in the team. Wins on maps from now on do.</ErrorCard>;
   return <ErrorCard title="Nothing to upload yet">You haven't finished any of the maps on this site.</ErrorCard>;
 }
