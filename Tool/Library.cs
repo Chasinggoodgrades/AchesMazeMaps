@@ -21,7 +21,8 @@ public record MapFile(string Path, MapInfo Info, int Batch)
 public static class Library
 {
     public static readonly string[] Kinds = ["Maze", "Mix", "Slide"];
-    public static readonly string[] Difficulties = ["Easy", "Normal", "Hard", "Nightmare"];
+    /// <summary>The generator makes easy maps too, but the site has none.</summary>
+    public static readonly string[] Difficulties = ["Normal", "Hard", "Nightmare"];
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -39,7 +40,7 @@ public static class Library
             string beside = Path.GetDirectoryName(Path.GetFullPath(map))!, name = Path.GetFileNameWithoutExtension(map);
             if ((ReadInfo(beside, name) ?? ReadInfo(folders.Info, name)) is not { } info)
             {
-                Console.WriteLine($"Left out, as nothing is saved about what is in it: {name}");
+                Console.WriteLine($"Left out, as nothing is saved about what is in it, or it is an easy one: {name}");
                 continue;
             }
 
@@ -70,7 +71,7 @@ public static class Library
             }
             else
             {
-                Console.WriteLine($"Left out, as nothing is saved about what is in it: {Path.GetFileName(path)}");
+                Console.WriteLine($"Left out, as nothing is saved about what is in it, or it is an easy one: {Path.GetFileName(path)}");
             }
         }
 
@@ -110,6 +111,7 @@ public static class Library
             throw new UserException($"Can't read {path}: {e.Message}");
         }
 
+        if (info?.Difficulty == "Easy") return null;
         return info is { Title: not null, Has: not null } && Kinds.Contains(info.Kind) && Difficulties.Contains(info.Difficulty)
             ? info : throw new UserException($"{path} doesn't say what kind of map it is.");
     }

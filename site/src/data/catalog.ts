@@ -1,5 +1,5 @@
 export const KINDS = ["Maze", "Mix", "Slide"] as const;
-export const DIFFICULTIES = ["Easy", "Normal", "Hard", "Nightmare"] as const;
+export const DIFFICULTIES = ["Normal", "Hard", "Nightmare"] as const;
 
 export type Kind = (typeof KINDS)[number];
 export type Difficulty = (typeof DIFFICULTIES)[number];

@@ -1,6 +1,6 @@
 import {
   IconArrowBounce, IconArrowsHorizontal, IconBolt, IconChevronsRight, IconGridDots, IconRotate, IconShoe, IconUsers,
-  IconArrowsExchange, IconArrowsMove, IconArrowsRight, IconArrowsShuffle, IconBeach, IconBomb, IconBuildingCastle, IconCampfire, IconCandle, IconCircle,
+  IconArrowsExchange, IconArrowsMove, IconArrowsRight, IconBeach, IconBomb, IconBuildingCastle, IconCampfire, IconCandle, IconCircle,
   IconCircleDashed, IconCircles, IconEye, IconFence, IconFishHook, IconFlame, IconFlipHorizontal, IconFlower, IconHorseToy, IconHourglass, IconIceSkating,
   IconKey, IconMeat, IconMeteor, IconMoon, IconRipple, IconRoute, IconRun, IconShip, IconSnowflake, IconSwords, IconToggleLeft, IconWall, IconWaveSine,
   IconWindmill, IconZzz, type TablerIcon,
@@ -21,7 +21,6 @@ const ICONS: Record<string, [TablerIcon, Tone]> = {
   Butchers: [IconMeat, "ember"],
   Relay: [IconRoute, "violet"],
   PortalIslands: [IconBeach, "violet"],
-  PortalShuffle: [IconArrowsShuffle, "violet"],
   DriftingPortal: [IconArrowsMove, "violet"],
   SwapRings: [IconArrowsExchange, "violet"],
   Hook: [IconFishHook, "ice"],
