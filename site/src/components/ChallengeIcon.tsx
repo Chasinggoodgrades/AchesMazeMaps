@@ -2,7 +2,7 @@ import {
   IconArrowBounce, IconArrowsHorizontal, IconBolt, IconChevronsRight, IconGridDots, IconRotate, IconShoe, IconUsers,
   IconArrowsExchange, IconArrowsMove, IconArrowsRight, IconBeach, IconBomb, IconBuildingCastle, IconCampfire, IconCandle, IconCircle,
   IconCircleDashed, IconCircles, IconEye, IconFence, IconFishHook, IconFlame, IconFlipHorizontal, IconFlower, IconHorseToy, IconHourglass, IconIceSkating,
-  IconKey, IconMeat, IconMeteor, IconMoon, IconRipple, IconRoute, IconRun, IconShip, IconSnowflake, IconSwords, IconToggleLeft, IconWall, IconWaveSine,
+  IconKey, IconMeat, IconMeteor, IconMoon, IconRipple, IconRoute, IconRun, IconShip, IconSnowflake, IconSparkles, IconSwords, IconToggleLeft, IconWall, IconWaveSine,
   IconWindmill, IconZzz, type TablerIcon,
 } from "@tabler/icons-react";
 
@@ -18,6 +18,7 @@ const ICONS: Record<string, [TablerIcon, Tone]> = {
   FireWall: [IconFlame, "ember"],
   FrostNova: [IconSnowflake, "ice"],
   Dragon: [IconZzz, "ember"],
+  Minefield: [IconSparkles, "violet"],
   Butchers: [IconMeat, "ember"],
   Relay: [IconRoute, "violet"],
   PortalIslands: [IconBeach, "violet"],

@@ -1,0 +1,85 @@
+.board {
+  width: min(94vw, 720px);
+  max-height: 88dvh;
+  padding: 0;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.board::backdrop {
+  background: rgb(6 8 13 / 85%);
+}
+
+/* The space is in here, so that a click beside the times doesn't count as one outside. */
+.inside {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px 22px;
+}
+
+.head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head h2 {
+  font-size: 30px;
+}
+
+.head button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+
+.board p {
+  margin: 0;
+}
+
+.board a {
+  color: var(--ice);
+}
+
+.board table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.board th {
+  color: var(--soft);
+  font-weight: 500;
+  text-align: left;
+}
+
+.board th,
+.board td {
+  padding: 7px 10px 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.board td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+.board td button {
+  min-height: 34px;
+}
+
+.removed td:not(:last-child) {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+@media (max-width: 520px) {
+  .board th:nth-child(5),
+  .board td:nth-child(5) {
+    display: none;
+  }
+}

@@ -27,7 +27,7 @@ public static class Site
     public static (List<MapFile> Maps, List<Asset> Assets) Write(Folders folders)
     {
         var maps = Library.Load(folders);
-        Directory.CreateDirectory(folders.LargePictures);
+        Directory.CreateDirectory(folders.Pictures);
         Directory.CreateDirectory(folders.Zips);
 
         bool HasLarge(MapFile map) => File.Exists(Path.Combine(folders.Info, map.LargePicture));
@@ -38,8 +38,8 @@ public static class Site
         {
             maps = maps.Select(m => new
             {
-                file = m.Name, pic = m.Base + ".png", large = HasLarge(m) ? $"large/{m.Base}.png" : null, release = releases[m], size = new FileInfo(m.Path).Length, m.Batch,
-                m.Info.Title, m.Info.Kind, m.Info.Difficulty, m.Info.Number, m.Info.Date, m.Info.Checkpoints, m.Info.Tiles, m.Info.Patrols, m.Info.Has
+                file = m.Name, pic = m.Base + ".png", large = HasLarge(m) ? new { file = m.LargePicture, release = PicturesOf(m) } : null, release = releases[m], size = new FileInfo(m.Path).Length, m.Batch,
+                m.Info.Title, m.Info.Kind, m.Info.Difficulty, m.Info.Number, m.Info.Date, m.Info.Checkpoints, m.Info.Tiles, m.Info.Patrols, m.Info.Core, m.Info.Maze, m.Info.Has
             }),
             packs
         };
@@ -47,7 +47,6 @@ public static class Site
         foreach (var map in maps)
         {
             File.Copy(Path.Combine(folders.Info, map.Base + ".png"), Path.Combine(folders.Pictures, map.Base + ".png"), true);
-            if (HasLarge(map)) File.Copy(Path.Combine(folders.Info, map.LargePicture), Path.Combine(folders.LargePictures, map.Base + ".png"), true);
         }
 
         File.WriteAllText(Path.Combine(folders.SiteData, "maps.json"), JsonSerializer.Serialize(data, Json) + "\n");
@@ -55,7 +54,9 @@ public static class Site
         // Pictures and zips of maps that are gone.
         var pictures = maps.Select(m => m.Base + ".png").ToHashSet(StringComparer.OrdinalIgnoreCase);
         var zips = packs.SelectMany(p => p.Files).Select(f => f.File).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var old in new[] { folders.Pictures, folders.LargePictures }.SelectMany(f => Directory.GetFiles(f, "*.png")).Where(f => !pictures.Contains(Path.GetFileName(f)))) File.Delete(old);
+        foreach (var old in Directory.GetFiles(folders.Pictures, "*.png").Where(f => !pictures.Contains(Path.GetFileName(f)))) File.Delete(old);
+        // Large ones were part of the site once.
+        if (Directory.Exists(folders.OldLargePictures)) Directory.Delete(folders.OldLargePictures, true);
         foreach (var old in Directory.GetFiles(folders.Zips, "Batch-*.zip").Where(f => !zips.Contains(Path.GetFileName(f)))) File.Delete(old);
         foreach (var batch in maps.GroupBy(m => m.Batch).OrderBy(g => g.Key))
         {
@@ -64,10 +65,13 @@ public static class Site
 
         if (maps.Count == 0) Console.WriteLine("There are no maps.");
 
-        // Maps before the zips of them.
+        // Maps before their pictures and the zips of them.
         return (maps, maps.Select(m => new Asset(m.Path, releases[m]))
+            .Concat(maps.Where(HasLarge).Select(m => new Asset(Path.Combine(folders.Info, m.LargePicture), PicturesOf(m))))
             .Concat(packs.SelectMany(p => p.Files.Select(f => new Asset(Path.Combine(folders.Zips, f.File), p.Release)))).ToList());
     }
+
+    private static string PicturesOf(MapFile map) => $"batch-{map.Batch}-pictures";
 
     private static List<Pack> PacksOf(Folders folders, int batch, List<MapFile> maps)
     {

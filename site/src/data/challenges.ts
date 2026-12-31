@@ -18,6 +18,7 @@ const CHALLENGES: Record<string, Challenge> = {
   FireWall: { one: "line of fire", many: "lines of fire", about: "A priest sends lines of fire across the field, one after another." },
   FrostNova: { one: "lich field", many: "lich fields", about: "A lich makes patches of ground burst with frost. A ring fills on each one first." },
   Dragon: { one: "sleeping dragon", many: "sleeping dragons", about: "When the dragon wakes, the whole lane burns. Hide in a side pocket." },
+  Minefield: { one: "wisp minefield", many: "wisp minefields", about: "Mines everywhere but on one winding way. A wisp flies it for you, then you walk it from memory." },
   Butchers: { one: "butcher's alley", many: "butcher's alleys", about: "Butchers throw hooks over the lane and drag you back. A red line shows where." },
   Relay: { one: "teleport relay", many: "teleport relays", about: "A ring sends you from circle to circle by itself. Pick a moment when they are clear." },
   PortalIslands: { one: "portal islands", many: "portal islands", about: "Rings take you from island to island. Each leads to the flag of its own colour." },

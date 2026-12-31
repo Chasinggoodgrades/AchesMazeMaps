@@ -2,24 +2,39 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { batchesIn, type Catalog, type GameMap, KINDS, type Pack } from "../data/catalog.ts";
 import { formatCount, formatSize, PLURAL, sizeOf } from "../data/downloads.ts";
 import { type Filters, find, NO_FILTERS } from "../data/filters.ts";
+import { NO_SUMMARY, type Summary } from "../data/server.ts";
 import { BatchLinks } from "./BatchLinks.tsx";
 import { FilterBar } from "./FilterBar.tsx";
 import styles from "./MapBrowser.module.css";
 import { MapCard } from "./MapCard.tsx";
 import { PictureViewer } from "./PictureViewer.tsx";
+import { TimesBoard } from "./TimesBoard.tsx";
 
 const PAGE = 48;
 
-export function MapBrowser({ catalog }: { catalog: Catalog }) {
+/** Linked is the number of the map that a link leads to, or 0. */
+export function MapBrowser({ catalog, linked, summary }: { catalog: Catalog; linked: number; summary: Summary }) {
   const [filters, setFilters] = useState(NO_FILTERS);
   const [shown, setShown] = useState(PAGE);
   const [picked, setPicked] = useState<{ file: string } | null>(null);
   const [enlarged, setEnlarged] = useState<GameMap | null>(null);
+  const [timed, setTimed] = useState<GameMap | null>(null);
   const pickedCard = useRef<HTMLElement>(null);
 
   // Typing stays quick, as the cards may follow a moment later.
   const settled = useDeferredValue(filters);
-  const maps = useMemo(() => find(catalog.maps, settled), [catalog, settled]);
+  const maps = useMemo(() => find(catalog.maps, settled, summary), [catalog, settled, summary]);
+
+  // To the map of a link, whatever was filtered before.
+  useEffect(() => {
+    const all = find(catalog.maps, NO_FILTERS, NO_SUMMARY);
+    const at = all.findIndex((map) => map.number === linked);
+    const file = all[at]?.file;
+    if (!file) return;
+    setFilters(NO_FILTERS);
+    setShown((old) => Math.max(old, at + 1));
+    setPicked({ file });
+  }, [catalog, linked]);
 
   useEffect(() => {
     if (picked) pickedCard.current?.scrollIntoView({ block: "center" });
@@ -70,10 +85,11 @@ export function MapBrowser({ catalog }: { catalog: Catalog }) {
       </div>
       <div className={styles.cards}>
         {maps.slice(0, shown).map((map) => (
-          <MapCard key={map.file} map={map} needs={settled.needs} showsBatch={hasBatches} ref={map.file === picked?.file ? pickedCard : undefined} isPicked={map.file === picked?.file} onEnlarge={() => setEnlarged(map)} />
+          <MapCard key={map.file} map={map} needs={settled.needs} showsBatch={hasBatches} ref={map.file === picked?.file ? pickedCard : undefined} isPicked={map.file === picked?.file} onEnlarge={() => setEnlarged(map)} summary={summary} onTimes={() => setTimed(map)} />
         ))}
       </div>
       {enlarged && <PictureViewer map={enlarged} onClose={() => setEnlarged(null)} />}
+      {timed && <TimesBoard map={timed} onClose={() => setTimed(null)} />}
       {maps.length === 0 && (
         <p className="message">{catalog.maps.length === 0 ? "There are no maps here yet." : "No map has all of that. Try taking a filter off."}</p>
       )}

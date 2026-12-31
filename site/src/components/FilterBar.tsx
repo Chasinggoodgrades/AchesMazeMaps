@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { batchesIn, DIFFICULTIES, type GameMap, KINDS } from "../data/catalog.ts";
 import { challengesIn, nameOf } from "../data/challenges.ts";
 import { type Filters, fits, type Length, LENGTHS, type Sort, SORTS } from "../data/filters.ts";
+import { HAS_SERVER } from "../data/server.ts";
 import { Choice } from "./Choice.tsx";
 import styles from "./FilterBar.module.css";
 import { KindIcon } from "./KindIcon.tsx";
@@ -82,7 +83,7 @@ export function FilterBar({ maps, filters, onChange, onRandom }: Props) {
           </select>
         )}
         <select aria-label="Sort by" value={filters.sort} onChange={(e) => onChange({ sort: e.target.value as Sort })}>
-          {Object.entries(SORTS).map(([sort, { label }]) => (
+          {Object.entries(SORTS).filter(([sort]) => HAS_SERVER || sort !== "loved").map(([sort, { label }]) => (
             <option key={sort} value={sort}>
               {label}
             </option>

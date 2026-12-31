@@ -1,0 +1,9 @@
+{
+  "name": "aches-maze-times",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "local": "node local.ts",
+    "test": "node --test"
+  }
+}

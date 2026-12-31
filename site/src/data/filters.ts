@@ -1,4 +1,7 @@
 import type { Difficulty, GameMap, Kind } from "./catalog.ts";
+import { downloadsOf, type Summary } from "./server.ts";
+
+type Compare = (a: GameMap, b: GameMap, summary: Summary) => number;
 
 export const SORTS = {
   newest: { label: "Newest first", compare: (a, b) => b.number - a.number },
@@ -6,8 +9,9 @@ export const SORTS = {
   shortest: { label: "Fewest checkpoints", compare: (a, b) => a.checkpoints - b.checkpoints },
   longest: { label: "Most checkpoints", compare: (a, b) => b.checkpoints - a.checkpoints },
   near: { label: "Shortest checkpoints", compare: (a, b) => (a.tiles ?? Infinity) - (b.tiles ?? Infinity) || a.number - b.number },
+  loved: { label: "Most downloaded", compare: (a, b, summary) => downloadsOf(b, summary) - downloadsOf(a, summary) || b.number - a.number },
   far: { label: "Longest checkpoints", compare: (a, b) => (b.tiles ?? 0) - (a.tiles ?? 0) || a.number - b.number },
-} satisfies Record<string, { label: string; compare: (a: GameMap, b: GameMap) => number }>;
+} satisfies Record<string, { label: string; compare: Compare }>;
 
 export type Sort = keyof typeof SORTS;
 
@@ -46,4 +50,7 @@ export function fits(map: GameMap, { kind, difficulty, batch, length, search, ne
   );
 }
 
-export const find = (maps: GameMap[], filters: Filters) => maps.filter((map) => fits(map, filters)).sort(SORTS[filters.sort].compare);
+export function find(maps: GameMap[], filters: Filters, summary: Summary): GameMap[] {
+  const compare: Compare = SORTS[filters.sort].compare;
+  return maps.filter((map) => fits(map, filters)).sort((a, b) => compare(a, b, summary));
+}

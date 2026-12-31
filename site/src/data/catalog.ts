@@ -8,8 +8,8 @@ export interface GameMap {
   file: string;
   /** Its picture, in pics. */
   pic: string;
-  /** The same to look at closely, or null when there is none. */
-  large: string | null;
+  /** The same to look at closely, and the GitHub release that it is in. Null when there is none. */
+  large: { file: string; release: string } | null;
   /** The GitHub release that the file is in. */
   release: string;
   size: number;
@@ -26,6 +26,10 @@ export interface GameMap {
   tiles: number | null;
   /** How many patrols it has in all. Null when it was not saved. */
   patrols: number | null;
+  /** The version of the map code in it, such as 1.4. Null for maps from before versions were counted. */
+  core: string | null;
+  /** Its seed and a code, by which save files know it too. Another build of the same maze has the same. Null for maps from before that was saved. */
+  maze: string | null;
   /** How many checkpoints have each challenge, by the generator's name for it. */
   has: Record<string, number>;
 }
@@ -65,12 +69,19 @@ const list = <T>(value: unknown, where: string, read: (item: unknown, where: str
 const oneOf = <T extends string>(options: readonly T[], value: unknown, where: string) =>
   options.find((option) => option === value) ?? fail(where, `one of ${options.join(", ")}`);
 
+function readPicture(value: unknown, where: string) {
+  // A list from before these were on GitHub has only a path. Adding maps writes it anew.
+  if (typeof value === "string") return null;
+  const large = object(value, where);
+  return { file: text(large.file, `${where}.file`), release: text(large.release, `${where}.release`) };
+}
+
 function readMap(value: unknown, where: string): GameMap {
   const map = object(value, where);
   return {
     file: text(map.file, `${where}.file`),
     pic: text(map.pic, `${where}.pic`),
-    large: map.large == null ? null : text(map.large, `${where}.large`),
+    large: map.large == null ? null : readPicture(map.large, `${where}.large`),
     release: text(map.release, `${where}.release`),
     size: count(map.size, `${where}.size`),
     batch: count(map.batch, `${where}.batch`),
@@ -82,6 +93,8 @@ function readMap(value: unknown, where: string): GameMap {
     checkpoints: count(map.checkpoints, `${where}.checkpoints`),
     tiles: map.tiles == null ? null : count(map.tiles, `${where}.tiles`),
     patrols: map.patrols == null ? null : count(map.patrols, `${where}.patrols`),
+    core: map.core == null ? null : text(map.core, `${where}.core`),
+    maze: map.maze == null ? null : text(map.maze, `${where}.maze`),
     has: Object.fromEntries(Object.entries(object(map.has, `${where}.has`)).map(([what, n]) => [what, count(n, `${where}.has.${what}`)])),
   };
 }

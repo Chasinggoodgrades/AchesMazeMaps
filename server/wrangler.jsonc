@@ -1,0 +1,12 @@
+{
+  "name": "aches-maze-times",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aches-maze-times",
+      "database_id": "b7b0e327-f23e-4ce8-bdd1-45d596d53e37"
+    }
+  ]
+}

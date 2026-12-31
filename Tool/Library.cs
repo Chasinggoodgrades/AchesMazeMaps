@@ -6,14 +6,17 @@ using System.Text.Json.Nodes;
 namespace MapSite;
 
 /// <summary>What the generator saves about a map. Tiles is the average from one checkpoint to the next; the first maps came without it.
-/// Date is the day that it was built, which this tool adds.</summary>
-public record MapInfo(string Title, string Kind, string Difficulty, int Number, DateOnly? Date, int Checkpoints, int? Tiles, int? Patrols, Dictionary<string, int> Has);
+/// Date is the day that it was built, which this tool adds. Core is the version of the map code in it, and Maze is the same for two builds of one maze;
+/// maps from before 2026-12-31 have neither.</summary>
+public record MapInfo(string Title, string Kind, string Difficulty, int Number, DateOnly? Date, int Checkpoints, int? Tiles, int? Patrols, Dictionary<string, int> Has,
+    string? Core = null, string? Maze = null);
 
 public record MapFile(string Path, MapInfo Info, int Batch)
 {
     public string Name => System.IO.Path.GetFileName(Path);
     public string Base => System.IO.Path.GetFileNameWithoutExtension(Path);
-    /// <summary>Of its picture to look at closely, in the folder with what is in the maps. The first maps came without it.</summary>
+    /// <summary>Its picture to look at closely, in the folder with what is in the maps. It goes to GitHub with the map, as the site
+    /// may take up no more than 1 GB. The first maps came without it.</summary>
     public string LargePicture => Base + "-large.png";
 }
 
@@ -72,6 +75,17 @@ public static class Library
             else
             {
                 Console.WriteLine($"Left out, as nothing is saved about what is in it, or it is an easy one: {Path.GetFileName(path)}");
+            }
+        }
+
+        // A maze that was built again, with newer map code say, takes the place of the one before.
+        foreach (var builds in found.Where(m => m.Info.Maze != null).GroupBy(m => m.Info.Maze).Where(g => g.Count() > 1).ToList())
+        {
+            var newest = builds.MaxBy(m => m.Info.Number);
+            foreach (var old in builds.Where(m => m != newest))
+            {
+                Console.WriteLine($"Left out, as {Path.GetFileName(newest.Path)} is a newer build of it: {Path.GetFileName(old.Path)}");
+                found.Remove(old);
             }
         }
 

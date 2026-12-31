@@ -1,0 +1,75 @@
+.upload {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  max-width: 680px;
+  font-size: 19px;
+}
+
+.upload h2 {
+  font-size: 34px;
+}
+
+.upload h3 {
+  margin: 10px 0 4px;
+  font: 700 26px/1.1 Grenze, Georgia, serif;
+}
+
+.upload p {
+  margin: 0;
+}
+
+.upload code {
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+  background: var(--deep);
+  border-radius: 6px;
+}
+
+.pick {
+  position: relative;
+  gap: 10px;
+  min-height: 52px;
+  cursor: pointer;
+}
+
+.pick:focus-within {
+  outline: 3px solid var(--ice);
+  outline-offset: 2px;
+}
+
+/* Over the whole button, so that a folder can be dropped on it too. */
+.pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.upload [role="status"] {
+  width: 100%;
+}
+
+.upload ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.upload li {
+  display: grid;
+  grid-template-columns: 1fr 64px 90px;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.upload li a {
+  color: var(--ice);
+}
+
+.upload li b {
+  text-align: right;
+}

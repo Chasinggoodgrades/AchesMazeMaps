@@ -4,10 +4,17 @@ export const PLURAL: Record<Kind, string> = { Maze: "mazes", Mix: "mixes", Slide
 
 const onGitHub = (release: string, file: string) =>
   `https://github.com/${import.meta.env.VITE_REPO}/releases/download/${release}/${encodeURIComponent(file)}`;
-const onThisComputer = (folder: "maps" | "zips", file: string) => `/local/${folder}/${encodeURIComponent(file)}`;
+const onThisComputer = (folder: "maps" | "zips" | "info", file: string) => `/local/${folder}/${encodeURIComponent(file)}`;
 
 export const mapLink = (release: string, file: string) => (import.meta.env.DEV ? onThisComputer("maps", file) : onGitHub(release, file));
 export const zipLink = (release: string, file: string) => (import.meta.env.DEV ? onThisComputer("zips", file) : onGitHub(release, file));
+
+/** A map's large picture. */
+export const largeLink = ({ release, file }: { release: string; file: string }) =>
+  import.meta.env.DEV ? onThisComputer("info", file) : onGitHub(release, file);
+
+/** The page of one map, which shows its picture wherever the link is posted (made in vite.config.ts). While developing there is only the site itself. */
+export const shareLink = (number: number) => new URL(import.meta.env.DEV ? `#map-${number}` : `map/${number}/`, location.href.split("#")[0]).href;
 
 export const sizeOf = (pack: Pack) => pack.files.reduce((sum, { size }) => sum + size, 0);
 

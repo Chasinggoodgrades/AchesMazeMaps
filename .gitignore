@@ -3,6 +3,8 @@
 /info/
 /zips/
 node_modules/
+.wrangler/
+*.tsbuildinfo
 /site/dist/
 bin/
 obj/

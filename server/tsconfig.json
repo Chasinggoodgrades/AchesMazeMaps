@@ -1,0 +1,5 @@
+{
+  "extends": "../site/tsconfig.json",
+  "compilerOptions": { "types": [], "typeRoots": [] },
+  "include": ["src"]
+}

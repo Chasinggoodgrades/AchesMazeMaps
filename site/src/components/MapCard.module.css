@@ -33,6 +33,74 @@
   font-size: 27px;
 }
 
+.title {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  justify-content: space-between;
+}
+
+.share {
+  flex: none;
+  min-height: 0;
+  padding: 4px;
+  color: var(--soft);
+  background: none;
+  border: 0;
+}
+
+.share svg {
+  display: block;
+}
+
+.share:hover {
+  color: var(--ink);
+}
+
+.core {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1;
+  text-align: center;
+}
+
+/* A line for each way to play that has a time. */
+.times {
+  min-height: 0;
+  margin-top: auto;
+  padding: 7px 12px;
+  line-height: 1.35;
+  text-align: left;
+  background: var(--ground);
+}
+
+.times > span {
+  display: flex;
+  gap: 10px;
+}
+
+.times > span > :first-child {
+  width: 52px;
+}
+
+.times > span:only-child > .soft:only-child {
+  width: auto;
+}
+
+.holder {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.times + :global(.download) {
+  margin-top: 0;
+}
+
 .picture {
   position: relative;
 }
@@ -188,7 +256,7 @@
   background: none;
 }
 
-.about > :last-child {
+.about > :global(.download) {
   flex: none;
   margin-top: auto;
 }
