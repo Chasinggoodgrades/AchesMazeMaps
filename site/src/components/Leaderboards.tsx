@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from "react";
 import { type GameMap, type Kind, KINDS } from "../data/catalog.ts";
-import { formatDate, picture, PLURAL } from "../data/downloads.ts";
+import { formatDate, pictureStyle, PLURAL } from "../data/downloads.ts";
 import { type AllTimes, findLeaders, type Leader, type Run } from "../data/leaders.ts";
 import { formatTime, loadLeaders, nameOfMode } from "../data/server.ts";
 import { Choice } from "./Choice.tsx";
@@ -205,7 +205,7 @@ function Wall({ records, onOpen }: { records: Run[]; onOpen: (map: GameMap) => v
       {found.length === 0 && <p>None yet.</p>}
       <div className={styles.wall}>
         {found.slice(0, shown).map(({ map, mode, tenths, names }) => (
-          <button key={map.number} type="button" data-kind={map.kind} style={{ "--picture": `url("${picture(map.pic)}")` } as CSSProperties} onClick={() => onOpen(map)}>
+          <button key={map.number} type="button" data-kind={map.kind} style={{ "--picture": pictureStyle(map.pic) } as CSSProperties} onClick={() => onOpen(map)}>
             <span className={styles.name}>{map.title}</span>
             <span className={styles.time}>
               <b>{formatTime(tenths)}</b> {nameOfMode(mode)}

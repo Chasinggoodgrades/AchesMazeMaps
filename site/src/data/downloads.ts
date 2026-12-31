@@ -25,3 +25,6 @@ export const formatCount = (maps: number) => `${maps} ${maps === 1 ? "map" : "ma
 
 /** Where a picture is, by its name in maps.json. */
 export const picture = (name: string) => `pics/${name.split("/").map(encodeURIComponent).join("/")}`;
+
+/** The same for a style sheet. It needs the whole address, as a short one would be looked for beside the style sheet and not the page. */
+export const pictureStyle = (name: string) => `url("${new URL(picture(name), document.baseURI).href}")`;

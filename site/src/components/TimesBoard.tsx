@@ -1,7 +1,7 @@
 import { IconX } from "@tabler/icons-react";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import type { GameMap } from "../data/catalog.ts";
-import { formatDate, picture } from "../data/downloads.ts";
+import { formatDate, pictureStyle } from "../data/downloads.ts";
 import { formatTime, isSignedIn, loadTimes, type Mode, MODES, nameOfMode, namesIn, setRemoved, type Time } from "../data/server.ts";
 import { Choice } from "./Choice.tsx";
 import { ErrorCard } from "./ErrorCard.tsx";
@@ -114,7 +114,7 @@ function Teams({ map, times, placeOf, button }: TeamsProps) {
   return (
     <>
       {first && (
-        <div className={styles.first} style={{ "--picture": `url("${picture(map.pic)}")` } as CSSProperties}>
+        <div className={styles.first} style={{ "--picture": pictureStyle(map.pic) } as CSSProperties}>
           <div className={styles.about}>
             <div>
               <h3>Fastest team</h3>
