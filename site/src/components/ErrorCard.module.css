@@ -1,0 +1,23 @@
+.card {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  max-width: 680px;
+  padding: 14px 18px;
+  font-size: 18px;
+  line-height: 1.35;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 7px solid var(--go-high);
+  border-radius: 8px;
+}
+
+.card svg {
+  flex: none;
+  color: var(--go-high);
+}
+
+.card b {
+  display: block;
+  font: 700 25px/1.15 Grenze, Georgia, serif;
+}

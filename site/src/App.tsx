@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChallengeGuide } from "./components/ChallengeGuide.tsx";
 import { AdminSignIn } from "./components/AdminSignIn.tsx";
+import { ErrorCard } from "./components/ErrorCard.tsx";
 import { MapBrowser } from "./components/MapBrowser.tsx";
 import { SiteHeader } from "./components/SiteHeader.tsx";
 import { UploadTimes } from "./components/UploadTimes.tsx";
@@ -59,7 +60,7 @@ export function App() {
         {isAdmin && <AdminSignIn />}
         {/* Stays there behind the other tabs, to keep its filters. */}
         <div hidden={!isMaps}>{catalog && <MapBrowser catalog={catalog} linked={Number(/^#map-(\d+)$/.exec(hash)?.[1] ?? 0)} summary={summary} />}</div>
-        {failed && isMaps && <p className="message">The list of maps didn't load. Try reloading the page.</p>}
+        {failed && isMaps && <ErrorCard title="The maps didn't load">Try reloading the page.</ErrorCard>}
       </main>
       <footer className="wide">
         Put the maps in <b>Documents\Warcraft III\Maps</b> and they show up when you create a game. Zips need unpacking first.

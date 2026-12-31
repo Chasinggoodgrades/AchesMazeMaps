@@ -3,6 +3,7 @@ import { type ChangeEvent, type InputHTMLAttributes, useEffect, useMemo, useRef,
 import type { GameMap } from "../data/catalog.ts";
 import { type Found, readFolder } from "../data/saveFiles.ts";
 import { type Added, formatTime, MODES, sendTimes } from "../data/server.ts";
+import { ErrorCard } from "./ErrorCard.tsx";
 import styles from "./UploadTimes.module.css";
 
 const FOLDER = "Documents\\Warcraft III\\CustomMapData\\AchesMaze";
@@ -47,7 +48,7 @@ export function UploadTimes({ maps, onAdded }: { maps: GameMap[]; onAdded: () =>
       </label>
       <p className="soft">Your browser asks whether to upload the files. Only times on maps that are here get sent. Come back after you beat one.</p>
       <div role="status" ref={outcome}>
-        {state.is === "failed" && <p>That didn't work: {state.why}</p>}
+        {state.is === "failed" && <ErrorCard title="That didn't work">{state.why}</ErrorCard>}
         {state.is === "done" && <Result {...state} byMaze={byMaze} />}
       </div>
     </section>
@@ -74,9 +75,9 @@ function Result({ found, result, byMaze }: { found: Found; result: Added; byMaze
     );
   }
 
-  if (found.maps === 0) return <p>There are no saved times in that folder. Make sure it's the one named AchesMaze.</p>;
-  if (result.refused > 0) return <p>Those files aren't as the game wrote them, so their times don't count.</p>;
+  if (found.maps === 0) return <ErrorCard title="No saved times in that folder">Make sure it's the one named AchesMaze.</ErrorCard>;
+  if (result.refused > 0) return <ErrorCard title="Those files were changed">They aren't as the game wrote them, so their times don't count.</ErrorCard>;
   if (result.known > 0) return <p>Your times are all up already. Nothing new since then.</p>;
-  if (found.hasOffline && found.files.length === 0) return <p>Those times are from games played offline. Only times under your Battle.net name count.</p>;
-  return <p>You haven't finished any of the maps on this site yet.</p>;
+  if (found.hasOffline && found.files.length === 0) return <ErrorCard title="Those games were played offline">Only times under your Battle.net name count.</ErrorCard>;
+  return <ErrorCard title="Nothing to upload yet">You haven't finished any of the maps on this site.</ErrorCard>;
 }

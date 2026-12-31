@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { isSignedIn, signIn, signOut } from "../data/server.ts";
+import { ErrorCard } from "./ErrorCard.tsx";
 
 /** At #admin, which nothing links to. Once signed in, the times of each map have a button to delete them. */
 export function AdminSignIn() {
@@ -38,7 +39,7 @@ export function AdminSignIn() {
     <form className="row" onSubmit={submit}>
       <input name="password" type="password" placeholder="Admin password" aria-label="Admin password" autoComplete="current-password" required />
       <button type="submit">Sign in</button>
-      {problem && <span role="alert">{problem}</span>}
+      {problem && <ErrorCard title="Not signed in">{problem}</ErrorCard>}
     </form>
   );
 }

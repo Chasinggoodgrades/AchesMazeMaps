@@ -4,6 +4,7 @@ import type { GameMap } from "../data/catalog.ts";
 import { formatDate } from "../data/downloads.ts";
 import { formatTime, isSignedIn, loadTimes, type Mode, MODES, setRemoved, type Time } from "../data/server.ts";
 import { Choice } from "./Choice.tsx";
+import { ErrorCard } from "./ErrorCard.tsx";
 import styles from "./TimesBoard.module.css";
 
 const NAMES = Object.fromEntries(MODES.map(({ mode, name }) => [mode, name])) as Record<Mode, string>;
@@ -51,7 +52,7 @@ export function TimesBoard({ map, onClose }: { map: GameMap; onClose: () => void
         <div className="row">
           <Choice options={MODES.map((one) => one.mode)} value={shown} onChange={setMode} label={(one) => NAMES[one]} />
         </div>
-        {problem && <p role="alert">{problem}</p>}
+        {problem && <ErrorCard title="That didn't work">{problem}</ErrorCard>}
         {times && rows.length === 0 && (
           <p>
             Nobody has a time here yet. <a href="#times" onClick={() => dialog.current?.close()}>Upload yours</a>

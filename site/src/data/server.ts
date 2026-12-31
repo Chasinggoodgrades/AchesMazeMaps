@@ -61,7 +61,9 @@ export function formatTime(tenths: number): string {
 }
 
 async function ask<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(SERVER + path, options);
+  const response = await fetch(SERVER + path, options).catch(() => {
+    throw new Error("The server can't be reached. Try again in a few minutes.");
+  });
   const body: unknown = await response.json();
   if (!response.ok) throw new Error((body as { error?: string }).error ?? `Error ${response.status}`);
   return body as T;
