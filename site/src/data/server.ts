@@ -1,15 +1,18 @@
 import type { GameMap } from "./catalog.ts";
 import type { AllTimes } from "./leaders.ts";
 
-/** The ways to play that have times of their own, as save files call them. */
-export const MODES = [
-  { mode: "solo", name: "Alone" },
-  { mode: "team", name: "Team" },
-  { mode: "coop", name: "Co-op" },
+/** The ways to play, as save files call them: one player, several who each get up by themselves, and several who revive one another. */
+export type Mode = "solo" | "team" | "coop";
+
+/** Both ways of playing with others are on one board. */
+export const BOARDS = [
+  { board: "solo", name: "Alone" },
+  { board: "team", name: "Team" },
 ] as const;
 
-export type Mode = (typeof MODES)[number]["mode"];
-export const nameOfMode = (mode: Mode) => MODES.find((one) => one.mode === mode)?.name ?? "";
+export type Board = (typeof BOARDS)[number]["board"];
+export const boardOf = (mode: Mode): Board => (mode === "solo" ? "solo" : "team");
+export const nameOfBoard = (board: Board) => BOARDS.find((one) => one.board === board)?.name ?? "";
 
 /** The server puts a comma between the names of a team. */
 export const namesIn = (name: string) => name.split(", ");
@@ -17,11 +20,25 @@ export const namesIn = (name: string) => name.split(", ");
 /** Downloads and best times of all maps, by their maze codes. */
 export interface Summary {
   downloads: Record<string, number>;
-  records: Record<string, Partial<Record<Mode, { name: string; tenths: number; core: string | null }>>>;
+  records: Record<string, Partial<Record<Mode, Best>>>;
 }
+
+interface Best {
+  name: string;
+  tenths: number;
+  core: string | null;
+}
+
+/** The fastest of a map on one board, and how it was played. */
+export const bestOf = (records: Summary["records"][string] | undefined, board: Board) =>
+  (Object.entries(records ?? {}) as [Mode, Best][])
+    .filter(([mode]) => boardOf(mode) === board)
+    .map(([mode, best]) => ({ ...best, mode }))
+    .sort((a, b) => a.tenths - b.tenths)[0];
 
 export interface Time {
   id: number;
+  mode: Mode;
   /** Of a team everyone's. */
   name: string;
   tenths: number;
@@ -107,9 +124,12 @@ export async function signIn(password: string): Promise<void> {
   sessionStorage.setItem(PASSWORD, password);
 }
 
-export function loadTimes(maze: string): Promise<Record<Mode, Time[]>> {
+/** Those of each board, fastest first. */
+export async function loadTimes(maze: string): Promise<Record<Board, Time[]>> {
   const password = sessionStorage.getItem(PASSWORD);
-  return ask(`/times?map=${encodeURIComponent(maze)}`, password === null ? undefined : { headers: authorized(password) });
+  const found = await ask<Record<Mode, Omit<Time, "mode">[]>>(`/times?map=${encodeURIComponent(maze)}`, password === null ? undefined : { headers: authorized(password) });
+  const of = (mode: Mode) => found[mode].map((time) => ({ ...time, mode }));
+  return { solo: of("solo"), team: [...of("team"), ...of("coop")].sort((a, b) => a.tenths - b.tenths || a.id - b.id) };
 }
 
 export const setRemoved = (id: number, removed: boolean) =>

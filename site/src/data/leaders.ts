@@ -1,5 +1,5 @@
 import type { GameMap, Kind } from "./catalog.ts";
-import type { Mode } from "./server.ts";
+import { boardOf, type Mode } from "./server.ts";
 
 /** All times as the server sends them, in no order: maps and players by their numbers. */
 export interface AllTimes {
@@ -29,7 +29,7 @@ export interface Leader {
 export interface Leaders {
   /** Most records first. */
   players: Leader[];
-  /** The fastest run of each map in each way to play, fastest first. */
+  /** The fastest run of each map on each board, fastest first. */
   records: Run[];
   biggest: Run[];
 }
@@ -50,9 +50,10 @@ export function findLeaders({ maps, players, times }: AllTimes, catalog: GameMap
 
     const run = { map, mode, tenths, day, names: team.map((at) => players[at] ?? "?").sort((a, b) => a.localeCompare(b)) };
     if (team.length > 1) teams.push(run);
-    const isRecord = !taken.has(`${mapAt} ${mode}`);
+    const place = `${mapAt} ${boardOf(mode)}`;
+    const isRecord = !taken.has(place);
     if (isRecord) {
-      taken.add(`${mapAt} ${mode}`);
+      taken.add(place);
       records.push(run);
     }
 

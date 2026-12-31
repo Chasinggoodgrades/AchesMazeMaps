@@ -4,11 +4,12 @@ import { type GameMap, tilesPerPatrol } from "../data/catalog.ts";
 import { aboutOf, challengesOf, nameOf } from "../data/challenges.ts";
 import { formatDate, formatSize, mapLink, picture, shareLink } from "../data/downloads.ts";
 import { type Filters, numberOf } from "../data/filters.ts";
-import { countDownload, downloadsOf, formatTime, HAS_SERVER, MODES, namesIn, type Summary } from "../data/server.ts";
+import { bestOf, BOARDS, countDownload, downloadsOf, formatTime, HAS_SERVER, namesIn, type Summary } from "../data/server.ts";
 import { ChallengeIcon } from "./ChallengeIcon.tsx";
 import { KindIcon } from "./KindIcon.tsx";
 import styles from "./MapCard.module.css";
 import { Circles } from "./People.tsx";
+import { Revives } from "./Revives.tsx";
 
 const SHOWN_AT_FIRST = 6;
 
@@ -99,12 +100,12 @@ export function MapCard({ map, needs, showsBatch, isPicked, onEnlarge, summary, 
         )}
         {HAS_SERVER && map.maze !== null && (
           <button type="button" className={styles.times} onClick={onTimes} title="All times on this map">
-            {MODES.map(({ mode, name }) => {
-              const best = records?.[mode];
+            {BOARDS.map(({ board, name }) => {
+              const best = bestOf(records, board);
               return (
                 best && (
-                  <span key={mode}>
-                    <span className="soft">{name}</span> <b>{formatTime(best.tenths)}</b> <Circles names={namesIn(best.name)} size={21} />
+                  <span key={board}>
+                    <span className="soft">{name}</span> <b>{formatTime(best.tenths)}</b> <Revives mode={best.mode} isShort /> <Circles names={namesIn(best.name)} size={21} />
                   </span>
                 )
               );

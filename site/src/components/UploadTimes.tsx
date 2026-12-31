@@ -2,7 +2,7 @@ import { IconFolderOpen } from "@tabler/icons-react";
 import { type ChangeEvent, type InputHTMLAttributes, useEffect, useMemo, useRef, useState } from "react";
 import type { GameMap } from "../data/catalog.ts";
 import { type Found, readFolder } from "../data/saveFiles.ts";
-import { type Added, formatTime, nameOfMode, sendTimes } from "../data/server.ts";
+import { type Added, boardOf, formatTime, nameOfBoard, sendTimes } from "../data/server.ts";
 import { ErrorCard } from "./ErrorCard.tsx";
 import styles from "./UploadTimes.module.css";
 
@@ -66,7 +66,7 @@ function Result({ found, result, byMaze }: { found: Found; result: Added; byMaze
           {result.added.map(({ map, mode, tenths }, i) => (
             <li key={i}>
               <a href={`#map-${byMaze.get(map)?.number}`}>{byMaze.get(map)?.title}</a>
-              <span className="soft">{nameOfMode(mode)}</span>
+              <span className="soft">{nameOfBoard(boardOf(mode))}</span>
               <b>{formatTime(tenths)}</b>
             </li>
           ))}

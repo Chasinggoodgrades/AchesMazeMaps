@@ -231,11 +231,11 @@
   flex-direction: column;
   justify-content: flex-end;
   align-items: flex-start;
-  min-height: 262px;
+  min-height: 320px;
   padding: 12px 13px;
   text-align: left;
   background:
-    linear-gradient(rgb(12 15 24 / 0%) 25%, rgb(12 15 24 / 96%) 66%),
+    linear-gradient(rgb(12 15 24 / 0%) 20%, rgb(12 15 24 / 96%) 54%),
     var(--picture) center / cover var(--deep);
   border-top: 4px solid var(--kind);
 }
@@ -248,14 +248,27 @@
   font: 700 22px/1.05 Grenze, Georgia, serif;
 }
 
+.record {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.record + .record {
+  margin-top: 9px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+}
+
 .time {
-  margin: 2px 0 8px;
+  display: block;
+  margin: 0 0 5px;
   color: var(--soft);
 }
 
 .time b {
   color: var(--ice);
-  font: 700 29px/1 Grenze, Georgia, serif;
+  font: 700 25px/1 Grenze, Georgia, serif;
 }
 
 @media (max-width: 620px) {

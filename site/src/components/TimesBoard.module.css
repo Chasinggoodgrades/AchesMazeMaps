@@ -47,36 +47,6 @@
   color: var(--ice);
 }
 
-.board table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.board th {
-  color: var(--soft);
-  font-weight: 500;
-  text-align: left;
-}
-
-.board th,
-.board td {
-  padding: 7px 10px 7px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.board td:nth-child(2) {
-  overflow-wrap: anywhere;
-}
-
-.board td button {
-  min-height: 34px;
-}
-
-.removed td:not(:last-child) {
-  text-decoration: line-through;
-  opacity: 0.5;
-}
-
 .first {
   display: grid;
   gap: 20px;
@@ -109,6 +79,13 @@
   font: 700 58px/1 Grenze, Georgia, serif;
 }
 
+.winner {
+  display: block;
+  margin: 3px 0;
+  overflow-wrap: anywhere;
+  font: 700 32px/1 Grenze, Georgia, serif;
+}
+
 .winners {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
@@ -128,7 +105,7 @@
 
 .team {
   display: grid;
-  grid-template-columns: 32px 104px 1fr auto;
+  grid-template-columns: 32px 172px 1fr auto;
   gap: 14px;
   align-items: center;
   padding: 10px 16px;
@@ -168,10 +145,5 @@
   .team > :nth-child(3) {
     grid-row: 2;
     grid-column: 1 / -1;
-  }
-
-  .board th:nth-child(5),
-  .board td:nth-child(5) {
-    display: none;
   }
 }

@@ -2,17 +2,18 @@ import { IconX } from "@tabler/icons-react";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import type { GameMap } from "../data/catalog.ts";
 import { formatDate, pictureStyle } from "../data/downloads.ts";
-import { formatTime, isSignedIn, loadTimes, type Mode, MODES, nameOfMode, namesIn, setRemoved, type Time } from "../data/server.ts";
+import { type Board, BOARDS, formatTime, isSignedIn, loadTimes, nameOfBoard, namesIn, setRemoved, type Time } from "../data/server.ts";
 import { Choice } from "./Choice.tsx";
 import { ErrorCard } from "./ErrorCard.tsx";
 import { Badge, People } from "./People.tsx";
+import { Revives } from "./Revives.tsx";
 import styles from "./TimesBoard.module.css";
 
 /** All times on a map. Whoever is signed in as the admin can take one off here. */
 export function TimesBoard({ map, onClose }: { map: GameMap; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [times, setTimes] = useState<Record<Mode, Time[]> | null>(null);
-  const [mode, setMode] = useState<Mode | null>(null);
+  const [times, setTimes] = useState<Record<Board, Time[]> | null>(null);
+  const [board, setBoard] = useState<Board | null>(null);
   const [problem, setProblem] = useState("");
   const isAdmin = isSignedIn();
 
@@ -34,7 +35,7 @@ export function TimesBoard({ map, onClose }: { map: GameMap; onClose: () => void
   }
 
   // The first that has any, until one is picked.
-  const shown = mode ?? MODES.find((one) => (times?.[one.mode].length ?? 0) > 0)?.mode ?? "solo";
+  const shown = board ?? BOARDS.find((one) => (times?.[one.board].length ?? 0) > 0)?.board ?? "solo";
   const rows = times?.[shown] ?? [];
   // Level times have the same place, as those of a team do.
   const placeOf = (time: Time) => rows.filter((other) => !other.removed && other.tenths < time.tenths).length + 1;
@@ -56,7 +57,7 @@ export function TimesBoard({ map, onClose }: { map: GameMap; onClose: () => void
           </button>
         </div>
         <div className="row">
-          <Choice options={MODES.map((one) => one.mode)} value={shown} onChange={setMode} label={nameOfMode} />
+          <Choice options={BOARDS.map((one) => one.board)} value={shown} onChange={setBoard} label={nameOfBoard} />
         </div>
         {problem && <ErrorCard title="That didn't work">{problem}</ErrorCard>}
         {times && rows.length === 0 && (
@@ -64,51 +65,25 @@ export function TimesBoard({ map, onClose }: { map: GameMap; onClose: () => void
             Nobody has a time here yet. <a href="#times" onClick={() => dialog.current?.close()}>Upload yours</a>
           </p>
         )}
-        {shown !== "solo" && rows.length > 0 && <Teams map={map} times={rows} placeOf={placeOf} button={button} />}
-        {shown === "solo" && rows.length > 0 && (
-          <table>
-            <thead>
-              <tr>
-                <th aria-label="Place" />
-                <th>Player</th>
-                <th>Time</th>
-                <th title="The version of the map code that it was done with">Core</th>
-                <th>Uploaded</th>
-                {isAdmin && <th aria-label="Remove" />}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((time) => (
-                <tr key={time.id} className={time.removed ? styles.removed : undefined}>
-                  <td>{time.removed ? "" : placeOf(time)}</td>
-                  <td>{time.name}</td>
-                  <td>
-                    <b>{formatTime(time.tenths)}</b>
-                  </td>
-                  <td>{time.core ?? "?"}</td>
-                  <td className="soft">{formatDate(time.day)}</td>
-                  {isAdmin && <td>{button(time)}</td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        {rows.length > 0 && <Ranking map={map} times={rows} isAlone={shown === "solo"} placeOf={placeOf} button={button} />}
       </div>
     </dialog>
   );
 }
 
-interface TeamsProps {
+interface RankingProps {
   map: GameMap;
   times: Time[];
+  /** Each time is of one player. */
+  isAlone: boolean;
   placeOf: (time: Time) => number;
   button: (time: Time) => ReactNode;
 }
 
 const playersIn = (names: string[]) => `${names.length} ${names.length === 1 ? "player" : "players"}`;
 
-/** The fastest team large, over the map that they won, and the others in rows. Everyone is on it. */
-function Teams({ map, times, placeOf, button }: TeamsProps) {
+/** The fastest large, over the map that they won, and the others in rows. Of a team everyone is on it. */
+function Ranking({ map, times, isAlone, placeOf, button }: RankingProps) {
   const first = times.find((time) => !time.removed);
   const winners = first ? namesIn(first.name) : [];
   return (
@@ -116,25 +91,29 @@ function Teams({ map, times, placeOf, button }: TeamsProps) {
       {first && (
         <div className={styles.first} style={{ "--picture": pictureStyle(map.pic) } as CSSProperties}>
           <div className={styles.about}>
+            {isAlone && <Badge name={first.name} size={104} />}
             <div>
-              <h3>Fastest team</h3>
+              <h3>{isAlone ? "Fastest alone" : "Fastest team"}</h3>
+              {isAlone && <span className={styles.winner}>{first.name}</span>}
               <b>{formatTime(first.tenths)}</b>
             </div>
             <span className="soft">
-              {playersIn(winners)}
-              <br />
+              {!isAlone && playersIn(winners)} <Revives mode={first.mode} />
+              {!isAlone && <br />}
               {formatDate(first.day)}, core {first.core ?? "?"}
             </span>
             {button(first)}
           </div>
-          <div className={styles.winners}>
-            {winners.map((name, i) => (
-              <span key={i}>
-                <Badge name={name} size={56} />
-                {name}
-              </span>
-            ))}
-          </div>
+          {!isAlone && (
+            <div className={styles.winners}>
+              {winners.map((name, i) => (
+                <span key={i}>
+                  <Badge name={name} size={56} />
+                  {name}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
       {times
@@ -143,8 +122,12 @@ function Teams({ map, times, placeOf, button }: TeamsProps) {
           <div key={time.id} className={time.removed ? `${styles.team} ${styles.off}` : styles.team}>
             <span className={styles.place}>{time.removed ? "" : placeOf(time)}</span>
             <span>
-              <b>{formatTime(time.tenths)}</b>
-              <span className="soft">{formatDate(time.day)}</span>
+              <b>
+                {formatTime(time.tenths)} <Revives mode={time.mode} isShort />
+              </b>
+              <span className="soft">
+                {formatDate(time.day)}, core {time.core ?? "?"}
+              </span>
             </span>
             <People names={namesIn(time.name)} size={24} />
             {button(time)}

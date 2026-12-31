@@ -2,11 +2,12 @@ import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from
 import { type GameMap, type Kind, KINDS } from "../data/catalog.ts";
 import { formatDate, pictureStyle, PLURAL } from "../data/downloads.ts";
 import { type AllTimes, findLeaders, type Leader, type Run } from "../data/leaders.ts";
-import { formatTime, loadLeaders, nameOfMode } from "../data/server.ts";
+import { boardOf, formatTime, loadLeaders, nameOfBoard } from "../data/server.ts";
 import { Choice } from "./Choice.tsx";
 import { ErrorCard } from "./ErrorCard.tsx";
 import styles from "./Leaderboards.module.css";
 import { Badge, Circles } from "./People.tsx";
+import { Revives } from "./Revives.tsx";
 import { TimesBoard } from "./TimesBoard.tsx";
 
 const ON_PODIUM = 3;
@@ -143,13 +144,13 @@ function Stats({ players, records, biggest, onOpen }: { players: Leader[]; recor
       {biggest.length > 0 && (
         <Card title="Biggest teams">
           {biggest.slice(0, 3).map((run, i) => (
-            <Line key={i} names={run.names} value={run.names.length} about="players" onOpen={() => onOpen(run.map)} />
+            <Line key={i} names={run.names} mark={<Revives mode={run.mode} isShort />} value={run.names.length} about="players" onOpen={() => onOpen(run.map)} />
           ))}
         </Card>
       )}
       <Card title="Latest records" isWide>
         {latest.map((run, i) => (
-          <Line key={i} names={run.names} value={formatTime(run.tenths)} about={`${run.map.title}, ${formatDate(run.day)}`} onOpen={() => onOpen(run.map)} />
+          <Line key={i} names={run.names} mark={<Revives mode={run.mode} isShort />} value={formatTime(run.tenths)} about={`${run.map.title}, ${formatDate(run.day)}`} onOpen={() => onOpen(run.map)} />
         ))}
       </Card>
     </section>
@@ -165,12 +166,12 @@ function Card({ title, isWide, children }: { title: string; isWide?: boolean; ch
   );
 }
 
-function Line({ names, value, about, onOpen }: { names: string[]; value: ReactNode; about?: string; onOpen?: () => void }) {
+function Line({ names, mark, value, about, onOpen }: { names: string[]; mark?: ReactNode; value: ReactNode; about?: string; onOpen?: () => void }) {
   const inside = (
     <>
       <Circles names={names} />
       <span className={styles.value}>
-        <b>{value}</b> {about && <span className="soft">{about}</span>}
+        {mark} <b>{value}</b> {about && <span className="soft">{about}</span>}
       </span>
     </>
   );
@@ -186,11 +187,17 @@ function Line({ names, value, about, onOpen }: { names: string[]; value: ReactNo
 function Wall({ records, onOpen }: { records: Run[]; onOpen: (map: GameMap) => void }) {
   const [kind, setKind] = useState<Kind | null>(null);
   const [shown, setShown] = useState(TILES);
-  // Each map once, with its fastest in any way to play. They come fastest first.
+  // Each map once, with its record alone and that of a team.
   const tiles = useMemo(() => {
-    const fastest = new Map<number, Run>();
-    for (const run of records) if (!fastest.has(run.map.number)) fastest.set(run.map.number, run);
-    return [...fastest.values()].sort((a, b) => b.map.number - a.map.number);
+    const byMap = new Map<number, { map: GameMap; runs: Run[] }>();
+    for (const run of records) {
+      const tile = byMap.get(run.map.number);
+      if (tile) tile.runs.push(run);
+      else byMap.set(run.map.number, { map: run.map, runs: [run] });
+    }
+
+    for (const { runs } of byMap.values()) runs.sort((a, b) => Number(a.mode !== "solo") - Number(b.mode !== "solo"));
+    return [...byMap.values()].sort((a, b) => b.map.number - a.map.number);
   }, [records]);
   const found = tiles.filter(({ map }) => kind === null || map.kind === kind);
 
@@ -204,13 +211,17 @@ function Wall({ records, onOpen }: { records: Run[]; onOpen: (map: GameMap) => v
       </div>
       {found.length === 0 && <p>None yet.</p>}
       <div className={styles.wall}>
-        {found.slice(0, shown).map(({ map, mode, tenths, names }) => (
+        {found.slice(0, shown).map(({ map, runs }) => (
           <button key={map.number} type="button" data-kind={map.kind} style={{ "--picture": pictureStyle(map.pic) } as CSSProperties} onClick={() => onOpen(map)}>
             <span className={styles.name}>{map.title}</span>
-            <span className={styles.time}>
-              <b>{formatTime(tenths)}</b> {nameOfMode(mode)}
-            </span>
-            <Circles names={names} size={26} />
+            {runs.map(({ mode, tenths, names }) => (
+              <span key={mode} className={styles.record}>
+                <span className={styles.time}>
+                  <b>{formatTime(tenths)}</b> {nameOfBoard(boardOf(mode))} <Revives mode={mode} isShort />
+                </span>
+                <Circles names={names} size={24} />
+              </span>
+            ))}
           </button>
         ))}
       </div>
